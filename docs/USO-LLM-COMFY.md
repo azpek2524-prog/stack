@@ -21,6 +21,13 @@ Regla: chat rapido + imagenes normales = a la vez. Upscale, FaceDetailer, batch
 > 1 o video (H3) = libera el chat antes, o revientas la VRAM. En una GPU de
 98 GB cabe todo siempre.
 
+Si necesitas las dos cosas a tope, monta DOS pods de RunPod: uno con el LLM y
+otro con ComfyUI. ComfyUI se queda con toda la VRAM de su GPU (upscale, H3,
+batches) y el chat nunca se descarga. Cuesta el doble, asi que solo merece la
+pena si vas a generar mucho. Como conectarlos (puertos, URL del proxy, Hermes y
+Open WebUI apuntando al otro pod) esta en la GUIA-AMIGO, apartado "DOS PODS EN
+VEZ DE UNO".
+
 El flujo clasico (secuencial) sigue siendo el mas seguro y es el que describe
 esta guia: el LLM escribe el prompt, se libera, ComfyUI genera la imagen, se
 libera ComfyUI y se vuelve al chat. Todo se hace desde el navegador y, si algo
