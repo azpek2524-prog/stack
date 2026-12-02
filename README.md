@@ -1,3 +1,13 @@
+---
+title: stack-amigo
+emoji: 🚀
+colorFrom: indigo
+colorTo: gray
+sdk: static
+pinned: false
+license: mit
+---
+
 # stack-amigo — chat + imágenes NSFW en RunPod (GPU 48 GB)
 
 Kit de instalación para montar en un pod RunPod (A40 / A6000 / L40S de 48 GB):
