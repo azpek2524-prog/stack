@@ -1,0 +1,287 @@
+================================================================================
+ GUIA COMPLETA — TU PROPIO CHAT CON IA EN RUNPOD (para alguien que empieza de cero)
+================================================================================
+
+Esta guía te lleva de "no tengo cuenta" a "estoy chateando con una IA privada".
+No hace falta saber Linux ni programar. Solo copiar y pegar UN comando.
+
+Tiempo total: 15-25 minutos (la mayor parte es esperar una descarga de 29 GB).
+Coste: la GPU cuesta aproximadamente 0,44 $/hora mientras el pod está encendido.
+        Si lo apagas, dejas de pagar la GPU (el disco se sigue cobrando aparte).
+
+
+--------------------------------------------------------------------------------
+ 1. QUÉ VAS A MONTAR (y para qué sirve cada pieza)
+--------------------------------------------------------------------------------
+
+RUNPOD
+  Es una web donde alquilas un ordenador con GPU por horas. No es tu PC: es una
+  máquina en un centro de datos que enciendes y apagas cuando quieras. Lo que
+  instalemos vive dentro de esa máquina ("pod") y desaparece si la destruyes.
+
+POD
+  La máquina alquilada. Tiene una GPU, un disco ("container disk") y un sistema
+  Linux. Mientras esté encendida, pagas por hora.
+
+GPU (A40 48 GB)
+  La tarjeta gráfica. "48 GB" es la memoria (VRAM): cuanto más grande, mejor
+  modelo de IA puede cargar. La A40 nos sirve para un modelo de 27.000 millones
+  de parámetros. Si eliges una GPU con menos de 40 GB, el modelo no cabrá.
+
+OLLAMA
+  El "motor" que carga y ejecuta el modelo de IA. Es interno: escucha en el
+  puerto 11434 y no se expone a internet. No lo usas directamente; hablas con
+  él a través de Open WebUI.
+
+MODELO GGUF (Qwen3.8 27B "abliterated", Q8_0)
+  El cerebro de la IA. "GGUF" es un formato de archivo de modelo; "Q8_0" es la
+  calidad de compresión (8 bits, muy buena calidad, ocupa 29 GB). "27B" son
+  27.000 millones de parámetros. "Abliterated" significa que le han quitado
+  parte de las restricciones de contenido: es un modelo SIN filtros, así que
+  la responsabilidad de lo que le pidas es tuya.
+
+OPEN WEBUI
+  La interfaz de chat, como ChatGPT pero privada. Es lo que abres en el
+  navegador. Escucha en el puerto 8080, que RunPod expone a internet mediante
+  una URL con contraseña aleatoria en el dominio proxy.runpod.net.
+
+HERMES AGENT
+  Un asistente extra que funciona por terminal (texto), capaz de ejecutar
+  tareas y usar herramientas. Es opcional: si no lo usas, no pasa nada.
+  Queda instalado y configurado por si quieres explorarlo.
+
+BÚSQUEDA WEB (ddgs / DuckDuckGo)
+  Permite que el chat consulte internet. En Open WebUI hay que activar el
+  "globo" 🌐 en cada conversación para que la use.
+
+COMFYUI (NO incluido en esta guía)
+  Es otra interfaz, para generar imágenes y vídeo. Se instala aparte y necesita
+  el puerto 8188 expuesto. Si algún día lo quieres, se añade con otro comando.
+
+
+--------------------------------------------------------------------------------
+ 2. ANTES DE EMPEZAR: CUENTA Y SALDO
+--------------------------------------------------------------------------------
+
+1. Crea una cuenta en https://www.runpod.io (con Google o email).
+2. Añade saldo en "Billing" (con 10 $ tienes de sobra para varias horas).
+3. Consejo: en Billing puedes configurar alertas o límites de gasto. Actívalos.
+   Un descuido típico es dejar el pod encendido toda la noche: son ~10 $.
+
+No necesitas cuenta de Hugging Face ni ninguna clave API. El instalador usa
+solo recursos públicos.
+
+
+--------------------------------------------------------------------------------
+ 3. CREAR EL POD (10 minutos, todo en la web de RunPod)
+--------------------------------------------------------------------------------
+
+En RunPod, pulsa "Deploy" (o "Pods" -> "Deploy") y configura EXACTAMENTE esto:
+
+  GPU
+    Modelo: NVIDIA RTX A40 (48 GB).
+    Equivalentes que también valen: RTX A6000 (48 GB) o L40S (48 GB).
+    NO elijas una de 24 GB (RTX 4090/3090): el modelo no cabe.
+
+  Template / Imagen
+    Busca una plantilla de "PyTorch" con Ubuntu 22.04 y CUDA 12.x.
+    Vale la plantilla "RunPod PyTorch 2.4" o cualquier imagen:
+      runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04
+    (Si te ofrece varias versiones, elige una 2.4 o superior.)
+
+  Container disk
+    120 GB como mínimo. El stack ocupa ~66 GB y la descarga necesita espacio
+    temporal. Si eliges 100 GB o menos, el instalador se negará a empezar.
+
+  Volume (volumen persistente)
+    No hace falta. Déjalo vacío / 0 GB.
+    OJO: un volumen se cobra aunque el pod esté apagado. No lo necesitamos.
+
+  Puertos HTTP a exponer
+    Escribe: 8080
+    (Si algún día quieres ComfyUI, añade también 8188. RunPod NO permite
+    abrir puertos después de crear el pod; tendrías que recrearlo.)
+
+  Variables de entorno
+    Ninguna. El instalador no necesita tokens.
+
+  Precio
+    Verás el coste por hora antes de desplegar (A40 ~0,44 $/h).
+    Pulsa "Deploy On-Demand".
+
+Espera a que el pod diga "Running" (1-2 minutos).
+
+
+--------------------------------------------------------------------------------
+ 4. ABRIR EL TERMINAL DEL POD
+--------------------------------------------------------------------------------
+
+En la tarjeta de tu pod, pulsa "Connect".
+Elige "Web Terminal" (también vale "Jupyter Notebook" -> Terminal, o SSH si
+sabes usarlo). Se abrirá una ventana negra con un cursor: eso es una terminal
+Linux. No tengas miedo: solo vas a pegar un comando.
+
+
+--------------------------------------------------------------------------------
+ 5. EJECUTAR EL INSTALADOR (copiar y pegar)
+--------------------------------------------------------------------------------
+
+Copia esta línea COMPLETA y pégala en la terminal, luego pulsa Enter:
+
+  curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | bash
+
+(La URL exacta te la dará quien te comparte esto; si cambia, usa la suya.)
+
+Qué verás:
+  - Mensajes "[instalador HH:MM:SS] ..." indicando cada paso.
+  - La descarga del modelo: 29 GB. Con buena conexión tarda 2-5 minutos.
+  - La instalación de Open WebUI: otros 3-6 minutos.
+  - Al final, un bloque "LISTO" con una URL.
+
+NO cierres la pestaña. Si se corta la conexión, el proceso puede continuar;
+en ese caso vuelve a entrar y mira:  tail -20 /root/logs_instalacion.txt
+
+Si algo falla, el instalador lo dice con "ERROR: ...". Copia ese mensaje y
+pásaselo a quien te compartió la guía. El log completo está en:
+  /root/logs_instalacion.txt
+
+
+--------------------------------------------------------------------------------
+ 6. ENTRAR AL CHAT
+--------------------------------------------------------------------------------
+
+En el bloque final verás algo como:
+
+  https://<ID-DEL-POD>-8080.proxy.runpod.net/
+
+Ábrelo en el navegador. La primera vez te pedirá crear una cuenta:
+  - Es una cuenta LOCAL de tu Open WebUI (no se envía a ningún sitio).
+  - El PRIMER usuario que se registre queda como ADMINISTRADOR.
+  - Regístrate TÚ inmediatamente: la URL es accesible desde internet y
+    cualquiera que la encuentre antes podría registrarse como admin.
+  - Usa un email inventado tipo tu@local.test y una contraseña que recuerdes.
+
+Dentro:
+  1. Arriba, elige el modelo:
+       qwen3.8-27b-uncensored  -> mejor calidad (recomendado)
+       qwen3-fast              -> más rápido, contexto más corto
+  2. Escribe en el cuadro de abajo y envía.
+  3. Para que consulte internet, activa el icono del globo 🌐 / "Web Search"
+     en la conversación. Si está apagado, la IA dirá que no tiene internet.
+
+La primera respuesta puede tardar 20-60 segundos porque el modelo se carga en
+la GPU. A partir de ahí, responde a ~15-20 palabras por segundo.
+
+
+--------------------------------------------------------------------------------
+ 7. APAGAR, GUARDAR Y VOLVER A ENCENDER
+--------------------------------------------------------------------------------
+
+Mientras el pod está "Running", pagas GPU por hora. Cuando termines:
+
+  OPCIÓN A — "Stop" (lo normal si vas a volver)
+    Apaga la GPU y deja de cobrarte por hora. El disco se conserva (se cobra
+    almacenamiento, unos céntimos/hora). Al volver a arrancar, todo sigue
+    instalado y funcionando.
+    En RunPod: tu pod -> "Stop".
+
+  OPCIÓN B — "Terminate" (borrar todo)
+    Destruye el pod y su disco. Dejas de pagar por completo, pero se pierde
+    TODO: modelo, Open WebUI, usuarios y conversaciones.
+    Si vuelves, creas un pod nuevo y repites el paso 5 (unos 15 minutos).
+
+  IMPORTANTE: Open WebUI guarda las conversaciones en el disco del pod. Si
+  haces Stop, se conservan. Si haces Terminate, se pierden.
+
+  Si el pod se apaga solo por falta de saldo, los datos del disco suelen
+  seguir ahí; recarga saldo y arráncalo de nuevo.
+
+
+--------------------------------------------------------------------------------
+ 8. PROBLEMAS FRECUENTES Y QUÉ HACER
+--------------------------------------------------------------------------------
+
+"ERROR: Hacen falta ~40GB+ de VRAM..."
+  Elegiste una GPU pequeña. Termina el pod y crea otro con A40/A6000/L40S 48GB.
+
+"ERROR: Disco insuficiente..."
+  El container disk es menor de 70 GB. Recrea el pod con 120 GB.
+
+"ERROR: Ollama no responde..."
+  Mira el log:  tail -50 /root/logs_ollama.log
+  Prueba:  ollama serve  (y en otra pestaña sigue con el resto)
+
+La descarga se corta o va lentísima:
+  Vuelve a ejecutar el mismo comando. Es idempotente: si el archivo ya está
+  completo, lo salta; si está a medias, lo vuelve a bajar.
+
+Open WebUI no abre / error 502 en la URL:
+  Espera 2-3 minutos (el primer arranque es lento).
+  Comprueba:  curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
+  Si da 200 pero la URL pública falla, el puerto 8080 no se expuso al crear el
+  pod: hay que recrear el pod con el puerto 8080 añadido.
+
+No aparece el modelo en Open WebUI:
+  Comprueba:  ollama list
+  Si no está, vuelve a ejecutar el instalador.
+  Recarga la página del navegador (Ctrl+Shift+R).
+
+El chat va a 1-2 palabras por segundo:
+  Comprueba:  ollama ps
+  La columna PROCESSOR debe decir "100% GPU". Si dice CPU, el modelo no cupo:
+  usa una GPU de 48 GB o el modelo qwen3-fast.
+
+"Me pide login y no tengo cuenta":
+  La cuenta es la que creaste la primera vez en esa URL. Si la olvidaste y
+  nadie más la usa, se puede reiniciar Open WebUI borrando su base de datos
+  (/root/apps/open-webui-data/webui.db), pero eso borra usuarios y chats.
+
+La URL pública cambia:
+  Si destruyes y recreas el pod, cambia el ID y por tanto la URL. Vuelve a
+  mirar el bloque final del instalador o la pestaña "Connect" del pod.
+
+
+--------------------------------------------------------------------------------
+ 9. QUÉ ES PÚBLICO Y QUÉ ES PRIVADO
+--------------------------------------------------------------------------------
+
+- La URL de Open WebUI es accesible desde internet, pero incluye un ID difícil
+  de adivinar. Aun así, regístrate como admin en cuanto esté lista.
+- Ollama (11434) NO está expuesto a internet: solo se usa dentro del pod.
+- No pongas información personal sensible en el chat: el modelo corre en tu
+  pod, pero las conversaciones se guardan en su disco y la URL podría ser
+  compartida por error.
+- El modelo es "abliterated" (sin filtros). Úsalo bajo tu responsabilidad y
+  no lo compartas con menores.
+- No compartas tu cuenta de RunPod ni tu método de pago con nadie.
+
+
+--------------------------------------------------------------------------------
+ 10. PREGUNTAS RÁPIDAS
+--------------------------------------------------------------------------------
+
+¿Puedo usar mi propio modelo?
+  Sí, pero esta guía está hecha para el Qwen3.8 Q8_0. Cambiar de modelo requiere
+  editar el instalador o los Modelfiles de Ollama.
+
+¿Puedo instalarlo en mi PC en vez de RunPod?
+  Solo si tu GPU tiene 40 GB+ de VRAM. En un PC normal no cabe el Q8_0.
+
+¿Cuánto cuesta al mes?
+  Depende de las horas encendidas. 2 h/día a 0,44 $/h son ~26 $/mes, más el
+  almacenamiento del disco cuando está apagado. Revisa la calculadora de RunPod.
+
+¿Se puede usar desde el móvil?
+  Sí, abre la misma URL en el navegador del móvil.
+
+¿Varios amigos a la vez?
+  Sí, Open WebUI permite crear más usuarios desde el panel de admin. La GPU
+  atiende una petición cada vez; con varias personas irá más lento.
+
+¿Y ComfyUI para imágenes?
+  No está incluido. Necesita otro stack (~225 GB de disco, puerto 8188) y se
+  instala con un comando distinto. Pídelo a quien te compartió esto.
+
+================================================================================
+ FIN — Si algo no cuadra, manda una captura del bloque "LISTO" o del error.
+================================================================================
