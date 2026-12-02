@@ -1,0 +1,1314 @@
+{
+ "id": "6361f484-6432-4e6f-b2c3-2f763292f3de",
+ "revision": 0,
+ "last_node_id": 105,
+ "last_link_id": 169,
+ "nodes": [
+  {
+   "id": 29,
+   "type": "SaveImage",
+   "pos": [
+    1719.549454280958,
+    -404.4121590173479
+   ],
+   "size": [
+    594.8735029410041,
+    862.1373177246023
+   ],
+   "flags": {},
+   "order": 17,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "imágenes",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 97
+    },
+    {
+     "localized_name": "prefijo_nombre_archivo",
+     "name": "filename_prefix",
+     "type": "STRING",
+     "widget": {
+      "name": "filename_prefix"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "SaveImage"
+   },
+   "widgets_values": [
+    "krea2_edit"
+   ],
+   "widgets_values_named": {
+    "filename_prefix": "krea2_edit"
+   },
+   "title": "Guardar imagen editada"
+  },
+  {
+   "id": 53,
+   "type": "KSampler",
+   "pos": [
+    1427.5339958389698,
+    -391.6241589637314
+   ],
+   "size": [
+    263.50202156875457,
+    262
+   ],
+   "flags": {},
+   "order": 15,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "modelo",
+     "name": "model",
+     "type": "MODEL",
+     "link": 176
+    },
+    {
+     "localized_name": "positivo",
+     "name": "positive",
+     "type": "CONDITIONING",
+     "link": 138
+    },
+    {
+     "localized_name": "negativo",
+     "name": "negative",
+     "type": "CONDITIONING",
+     "link": 166
+    },
+    {
+     "localized_name": "imagen_latente",
+     "name": "latent_image",
+     "type": "LATENT",
+     "link": 131
+    },
+    {
+     "localized_name": "semilla",
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "pasos",
+     "name": "steps",
+     "type": "INT",
+     "widget": {
+      "name": "steps"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "cfg",
+     "name": "cfg",
+     "type": "FLOAT",
+     "widget": {
+      "name": "cfg"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "nombre_muestreador",
+     "name": "sampler_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "sampler_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "programador",
+     "name": "scheduler",
+     "type": "COMBO",
+     "widget": {
+      "name": "scheduler"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deshacer_ruido",
+     "name": "denoise",
+     "type": "FLOAT",
+     "widget": {
+      "name": "denoise"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "LATENTE",
+     "name": "LATENT",
+     "type": "LATENT",
+     "slot_index": 0,
+     "links": [
+      78
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "KSampler"
+   },
+   "widgets_values": [
+    126125392949247,
+    "randomize",
+    8,
+    1,
+    "er_sde",
+    "beta",
+    1
+   ],
+   "widgets_values_named": {
+    "seed": 126125392949247,
+    "control_after_generate": "randomize",
+    "steps": 8,
+    "cfg": 1,
+    "sampler_name": "er_sde",
+    "scheduler": "beta",
+    "denoise": 1
+   },
+   "title": "KSampler (8 pasos, cfg 1.0)"
+  },
+  {
+   "id": 54,
+   "type": "VAEDecode",
+   "pos": [
+    1437.322827437891,
+    -40.99125092711259
+   ],
+   "size": [
+    200.8681900922677,
+    46
+   ],
+   "flags": {
+    "collapsed": false
+   },
+   "order": 16,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "muestras",
+     "name": "samples",
+     "type": "LATENT",
+     "link": 78
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "type": "VAE",
+     "link": 79
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "IMAGEN",
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "slot_index": 0,
+     "links": [
+      97
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "VAEDecode"
+   },
+   "title": "VAE Decode"
+  },
+  {
+   "id": 55,
+   "type": "UNETLoader",
+   "pos": [
+    693.8205946037353,
+    -59.695972702735695
+   ],
+   "size": [
+    312.50684349026596,
+    82
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "nombre_unet",
+     "name": "unet_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "unet_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tipo_dato_peso",
+     "name": "weight_dtype",
+     "type": "COMBO",
+     "widget": {
+      "name": "weight_dtype"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MODELO",
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      170
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "UNETLoader",
+    "models": [
+     {
+      "name": "krea2_turbo_fp8_scaled.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
+   },
+   "widgets_values": [
+    "bigLove_krealife1.safetensors",
+    "default"
+   ],
+   "widgets_values_named": {
+    "unet_name": "bigLove_krealife1.safetensors",
+    "weight_dtype": "default"
+   },
+   "color": "#232",
+   "bgcolor": "#353",
+   "title": "Modelo bigLove KreaLife 1"
+  },
+  {
+   "id": 56,
+   "type": "CLIPLoader",
+   "pos": [
+    697.6410194832192,
+    75.54225932630376
+   ],
+   "size": [
+    306.98941253766793,
+    106
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "nombre_clip",
+     "name": "clip_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "clip_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tipo",
+     "name": "type",
+     "type": "COMBO",
+     "widget": {
+      "name": "type"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "dispositivo",
+     "name": "device",
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "device"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "CLIP",
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      137,
+      165
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
+   },
+   "widgets_values": [
+    "qwen3vl_4b_fp8_scaled.safetensors",
+    "krea2",
+    "default"
+   ],
+   "widgets_values_named": {
+    "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+    "type": "krea2",
+    "device": "default"
+   },
+   "color": "#232",
+   "bgcolor": "#353",
+   "title": "Text encoder Qwen3VL 4B"
+  },
+  {
+   "id": 57,
+   "type": "VAELoader",
+   "pos": [
+    695.8756326853771,
+    234.0829058398477
+   ],
+   "size": [
+    315.8170254238846,
+    58
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "nombre_vae",
+     "name": "vae_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "vae_name"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VAE",
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      79,
+      106,
+      173
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "qwen_image_vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
+   "widgets_values": [
+    "qwen_image_vae.safetensors"
+   ],
+   "widgets_values_named": {
+    "vae_name": "qwen_image_vae.safetensors"
+   },
+   "color": "#232",
+   "bgcolor": "#353",
+   "title": "VAE qwen_image"
+  },
+  {
+   "id": 73,
+   "type": "VAEEncode",
+   "pos": [
+    1410.1756478832122,
+    345.8653679987787
+   ],
+   "size": [
+    220.28939669742272,
+    46
+   ],
+   "flags": {},
+   "order": 12,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "píxeles",
+     "name": "pixels",
+     "type": "IMAGE",
+     "link": 117
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "type": "VAE",
+     "link": 106
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "LATENTE",
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      172
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.3.50",
+    "Node name for S&R": "VAEEncode",
+    "enableTabs": false,
+    "tabWidth": 65,
+    "tabXOffset": 10,
+    "hasSecondTab": false,
+    "secondTabText": "Send Back",
+    "secondTabOffset": 80,
+    "secondTabWidth": 65,
+    "ue_properties": {
+     "widget_ue_connectable": {}
+    }
+   },
+   "title": "VAE Encode (imagen de entrada)"
+  },
+  {
+   "id": 77,
+   "type": "ResizeImageMaskNode",
+   "pos": [
+    1063.3288471923042,
+    271.3814672677003
+   ],
+   "size": [
+    263.82050974160984,
+    154
+   ],
+   "flags": {},
+   "order": 11,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "input",
+     "name": "input",
+     "type": "IMAGE,MASK",
+     "link": 153
+    },
+    {
+     "localized_name": "resize_type",
+     "name": "resize_type",
+     "type": "COMFY_DYNAMICCOMBO_V3",
+     "widget": {
+      "name": "resize_type"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "anchura",
+     "name": "resize_type.width",
+     "type": "INT",
+     "widget": {
+      "name": "resize_type.width"
+     },
+     "link": 133
+    },
+    {
+     "localized_name": "altura",
+     "name": "resize_type.height",
+     "type": "INT",
+     "widget": {
+      "name": "resize_type.height"
+     },
+     "link": 134
+    },
+    {
+     "localized_name": "recortar",
+     "name": "resize_type.crop",
+     "type": "COMBO",
+     "widget": {
+      "name": "resize_type.crop"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "scale_method",
+     "name": "scale_method",
+     "type": "COMBO",
+     "widget": {
+      "name": "scale_method"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "resized",
+     "name": "resized",
+     "type": "IMAGE",
+     "links": [
+      117,
+      141,
+      174,
+      177
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.26.0",
+    "Node name for S&R": "ResizeImageMaskNode"
+   },
+   "widgets_values": [
+    "scale dimensions",
+    1024,
+    1024,
+    "center",
+    "area"
+   ],
+   "widgets_values_named": {
+    "resize_type": "scale dimensions",
+    "resize_type.width": 1024,
+    "resize_type.height": 1024,
+    "resize_type.crop": "center",
+    "scale_method": "area"
+   },
+   "title": "Redimensionar a 1024x1024"
+  },
+  {
+   "id": 79,
+   "type": "Krea2EditModelPatch",
+   "pos": [
+    50,
+    180
+   ],
+   "size": [
+    330,
+    220
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 171
+    },
+    {
+     "name": "source_latent",
+     "type": "LATENT",
+     "link": 172
+    },
+    {
+     "name": "source_latent_b",
+     "type": "LATENT",
+     "link": null
+    },
+    {
+     "name": "ref_boost_mask",
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 173
+    },
+    {
+     "name": "source_image",
+     "type": "IMAGE",
+     "link": 174
+    },
+    {
+     "name": "source_image_b",
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "target_latent",
+     "type": "LATENT",
+     "link": 175
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      176
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "Krea2EditModelPatch",
+    "cnr_id": "comfyui-krea2edit"
+   },
+   "widgets_values": [
+    1.0,
+    1.0,
+    "fit",
+    "aligned (trained)",
+    "aligned (trained)"
+   ],
+   "title": "Krea2 Edit (source patch)"
+  },
+  {
+   "id": 82,
+   "type": "EmptySD3LatentImage",
+   "pos": [
+    1058.7762057952636,
+    472.3785852642787
+   ],
+   "size": [
+    277.94496191835833,
+    106
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "ancho",
+     "name": "width",
+     "type": "INT",
+     "widget": {
+      "name": "width"
+     },
+     "link": 135
+    },
+    {
+     "localized_name": "altura",
+     "name": "height",
+     "type": "INT",
+     "widget": {
+      "name": "height"
+     },
+     "link": 136
+    },
+    {
+     "localized_name": "tamaño_del_lote",
+     "name": "batch_size",
+     "type": "INT",
+     "widget": {
+      "name": "batch_size"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "LATENTE",
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      131,
+      175
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.26.0",
+    "Node name for S&R": "EmptySD3LatentImage"
+   },
+   "widgets_values": [
+    1024,
+    1024,
+    1
+   ],
+   "widgets_values_named": {
+    "width": 1024,
+    "height": 1024,
+    "batch_size": 1
+   },
+   "title": "Latente vacio 1024x1024"
+  },
+  {
+   "id": 83,
+   "type": "ResolutionSelector",
+   "pos": [
+    700.8395693536165,
+    338.5741092698211
+   ],
+   "size": [
+    304.50558058996955,
+    129.15602849678498
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "preview",
+     "name": "preview",
+     "shape": 7,
+     "type": "RESOLUTION_PREVIEW",
+     "link": null
+    },
+    {
+     "localized_name": "relación_de_aspecto",
+     "name": "aspect_ratio",
+     "type": "COMBO",
+     "widget": {
+      "name": "aspect_ratio"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "megapíxeles",
+     "name": "megapixels",
+     "type": "FLOAT",
+     "widget": {
+      "name": "megapixels"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "múltiplo",
+     "name": "multiple",
+     "type": "INT",
+     "widget": {
+      "name": "multiple"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "ancho",
+     "name": "width",
+     "type": "INT",
+     "links": [
+      133,
+      135
+     ]
+    },
+    {
+     "localized_name": "alto",
+     "name": "height",
+     "type": "INT",
+     "links": [
+      134,
+      136
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.25.0",
+    "Node name for S&R": "ResolutionSelector"
+   },
+   "widgets_values": [
+    "2:3 (Portrait Photo)",
+    1.5,
+    8
+   ],
+   "widgets_values_named": {
+    "aspect_ratio": "2:3 (Portrait Photo)",
+    "megapixels": 1.5,
+    "multiple": 8
+   },
+   "title": "Selector de resolucion 2:3"
+  },
+  {
+   "id": 84,
+   "type": "Krea2EditGroundedEncode",
+   "pos": [
+    1045.3741699820268,
+    -391.94938574369206
+   ],
+   "size": [
+    364.0412265632651,
+    437.5548801085879
+   ],
+   "flags": {},
+   "order": 13,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 137
+    },
+    {
+     "name": "image",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 141
+    },
+    {
+     "name": "image_b",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CONDITIONING",
+     "type": "CONDITIONING",
+     "links": [
+      138
+     ]
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfyui-krea2edit",
+    "ver": "e55907682a3821c834693b47594f829da119be4b",
+    "Node name for S&R": "Krea2EditGroundedEncode",
+    "aux_id": "lbouaraba/comfyui-krea2edit"
+   },
+   "widgets_values": [
+    "amateur smartphone photo, a woman in a cozy bedroom, natural window light, realistic skin texture, candid pose",
+    768,
+    ""
+   ],
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Prompt + imagen de referencia (Krea2EditGroundedEncode)"
+  },
+  {
+   "id": 93,
+   "type": "LoadImage",
+   "pos": [
+    245.10086241154067,
+    -217.52810981260006
+   ],
+   "size": [
+    428.1922764534587,
+    689.3909072977802
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "imagen",
+     "name": "image",
+     "type": "COMBO",
+     "widget": {
+      "name": "image"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "elige archivo para subir",
+     "name": "upload",
+     "type": "IMAGEUPLOAD",
+     "widget": {
+      "name": "upload"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "IMAGEN",
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      153
+     ]
+    },
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": null
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.26.2",
+    "Node name for S&R": "LoadImage"
+   },
+   "widgets_values": [
+    "ejemplo.png",
+    "image"
+   ],
+   "widgets_values_named": {
+    "image": "ejemplo.png",
+    "upload": "image"
+   },
+   "title": "Cargar imagen de entrada"
+  },
+  {
+   "id": 97,
+   "type": "Note",
+   "pos": [
+    337.69277933641627,
+    -392.9283328205941
+   ],
+   "size": [
+    309.7122229912484,
+    106.78737839776613
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "Workflow de edicion: LoadImage -> ResizeImageMaskNode -> VAEEncode/GroundedEncode. El LoRA Identity Edit v2 y Krea2EditModelPatch inyectan la imagen fuente; Krea2EditGroundedEncode la usa como referencia semantica. Cambia solo el prompt y la imagen. Para quitar el parche de identidad, bypassa el nodo 79 (mode=4)."
+   ],
+   "widgets_values_named": {
+    "text": "If you use a regular or GGUF version, hold down the Shift key and drag the MODEL connections from the Load Diffusion Model node to another load node.\nThe bf16, mxfp8, fp8 mixed and nvfp4 versions should be used from the Load Diffusion Model node."
+   },
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Nota: variantes de modelo"
+  },
+  {
+   "id": 105,
+   "type": "Krea2EditGroundedEncode",
+   "pos": [
+    1055.7166586953158,
+    91.36671862910241
+   ],
+   "size": [
+    237.526953125,
+    88
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 165
+    },
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 177
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CONDITIONING",
+     "type": "CONDITIONING",
+     "links": [
+      166
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "Krea2EditGroundedEncode"
+   },
+   "widgets_values": [
+    "",
+    768,
+    ""
+   ],
+   "widgets_values_named": {
+    "text": ""
+   },
+   "title": "Negativo (grounded, vacio)"
+  },
+  {
+   "id": 106,
+   "type": "LoraLoaderModelOnly",
+   "pos": [
+    -250,
+    180
+   ],
+   "size": [
+    315,
+    82
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 170
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      171
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoraLoaderModelOnly"
+   },
+   "widgets_values": [
+    "krea2_identity_edit_v2.safetensors",
+    1.0
+   ],
+   "title": "LoRA Identity Edit v2"
+  }
+ ],
+ "links": [
+  [
+   78,
+   53,
+   0,
+   54,
+   0,
+   "LATENT"
+  ],
+  [
+   79,
+   57,
+   0,
+   54,
+   1,
+   "VAE"
+  ],
+  [
+   97,
+   54,
+   0,
+   29,
+   0,
+   "IMAGE"
+  ],
+  [
+   106,
+   57,
+   0,
+   73,
+   1,
+   "VAE"
+  ],
+  [
+   117,
+   77,
+   0,
+   73,
+   0,
+   "IMAGE"
+  ],
+  [
+   131,
+   82,
+   0,
+   53,
+   3,
+   "LATENT"
+  ],
+  [
+   133,
+   83,
+   0,
+   77,
+   2,
+   "INT"
+  ],
+  [
+   134,
+   83,
+   1,
+   77,
+   3,
+   "INT"
+  ],
+  [
+   135,
+   83,
+   0,
+   82,
+   0,
+   "INT"
+  ],
+  [
+   136,
+   83,
+   1,
+   82,
+   1,
+   "INT"
+  ],
+  [
+   137,
+   56,
+   0,
+   84,
+   0,
+   "CLIP"
+  ],
+  [
+   138,
+   84,
+   0,
+   53,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   141,
+   77,
+   0,
+   84,
+   1,
+   "IMAGE"
+  ],
+  [
+   153,
+   93,
+   0,
+   77,
+   0,
+   "IMAGE"
+  ],
+  [
+   165,
+   56,
+   0,
+   105,
+   0,
+   "CLIP"
+  ],
+  [
+   166,
+   105,
+   0,
+   53,
+   2,
+   "CONDITIONING"
+  ],
+  [
+   170,
+   55,
+   0,
+   106,
+   0,
+   "MODEL"
+  ],
+  [
+   171,
+   106,
+   0,
+   79,
+   0,
+   "MODEL"
+  ],
+  [
+   172,
+   73,
+   0,
+   79,
+   1,
+   "LATENT"
+  ],
+  [
+   173,
+   57,
+   0,
+   79,
+   4,
+   "VAE"
+  ],
+  [
+   174,
+   77,
+   0,
+   79,
+   5,
+   "IMAGE"
+  ],
+  [
+   175,
+   82,
+   0,
+   79,
+   7,
+   "LATENT"
+  ],
+  [
+   176,
+   79,
+   0,
+   53,
+   0,
+   "MODEL"
+  ],
+  [
+   177,
+   77,
+   0,
+   105,
+   1,
+   "IMAGE"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "Editing Stuff",
+   "bounding": [
+    1048.7762057952636,
+    201.38146726770032,
+    595.0461202775455,
+    386.99711799657837
+   ],
+   "color": "#3f789e",
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "title": "Upscale",
+   "bounding": [
+    1044.143901947857,
+    617.323530458052,
+    655.6985726699454,
+    356.56392181539616
+   ],
+   "color": "#3f789e",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.5644739300537773,
+   "offset": [
+    131.63244337968027,
+    760.6449277558028
+   ]
+  },
+  "frontendVersion": "1.45.19",
+  "VHS_latentpreview": false,
+  "VHS_latentpreviewrate": 0,
+  "VHS_MetadataImage": true,
+  "VHS_KeepIntermediate": true,
+  "anomalous_hashes": {}
+ },
+ "version": 0.4
+}
