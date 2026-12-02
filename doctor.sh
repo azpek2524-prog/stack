@@ -131,12 +131,18 @@ GGUF=/root/models/gguf/Huihui-Qwen3.8-27B-abliterated-Q8_0.gguf
 check_file "$GGUF" 29000000000 "GGUF del LLM"
 if [ -d /root/apps/ComfyUI ]; then
   for f in \
-    "/root/apps/ComfyUI/models/diffusion_models/bigLove_krealife1.safetensors:25000000000:checkpoint bigLove KreaLife" \
+    "/root/apps/ComfyUI/models/diffusion_models/krea2_turbo_fp8_scaled.safetensors:12000000000:checkpoint krea2 Turbo (el del kit)" \
     "/root/apps/ComfyUI/models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors:4000000000:text encoder qwen3vl 4B" \
     "/root/apps/ComfyUI/models/vae/qwen_image_vae.safetensors:200000000:VAE qwen_image"; do
       IFS=: read -r ruta min desc <<< "$f"
       check_file "$ruta" "$min" "$desc"
   done
+  # bigLove sale de Civitai y necesita API key: si no esta, no es un fallo del pod
+  if [ -s "/root/apps/ComfyUI/models/diffusion_models/bigLove_krealife1.safetensors" ]; then
+      ok "checkpoint bigLove KreaLife (de Civitai)"
+  else
+      warn "bigLove KreaLife no esta: es OPCIONAL (solo se baja con API key de Civitai). El kit va con krea2 Turbo."
+  fi
 else
   warn "ComfyUI no instalado: no compruebo modelos de imagen."
 fi
