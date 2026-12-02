@@ -10,7 +10,9 @@ Convierte nodos/links -> prompt API usando /object_info del servidor, resuelve
 bypass (mode=4) y mute (mode=2), y lo manda a ComfyUI. Sirve para validar que un
 workflow que arrastras al GUI realmente ejecuta, sin abrir el navegador.
 """
-import json, os, sys, time, urllib.request, urllib.error, argparse
+import json, os, sys, time, shutil, urllib.request, urllib.error, argparse
+
+INPUT_DIR = os.environ.get("COMFY_INPUT", "/root/apps/ComfyUI/input")
 
 BASE = os.environ.get("COMFY", "http://127.0.0.1:8188")
 WIDGET_T = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
@@ -145,7 +147,13 @@ def main():
             if "blurry" not in cur:
                 node["inputs"]["text"] = a.prompt
         if node["class_type"] == "LoadImage" and a.image:
-            node["inputs"]["image"] = a.image
+            img = a.image
+            # LoadImage solo acepta archivos que esten en la carpeta input/ de ComfyUI
+            if not os.path.isfile(os.path.join(INPUT_DIR, img)) and os.path.isfile(img):
+                os.makedirs(INPUT_DIR, exist_ok=True)
+                shutil.copy(img, os.path.join(INPUT_DIR, os.path.basename(img)))
+                img = os.path.basename(img)
+            node["inputs"]["image"] = img
         if node["class_type"] == "SaveImage" and a.prefix:
             node["inputs"]["filename_prefix"] = a.prefix
         if a.seed is not None and "seed" in node["inputs"]:
