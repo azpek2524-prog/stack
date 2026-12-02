@@ -116,7 +116,7 @@ PY
 
 descargar_rangos() { # url destino partes [header]
     local url="$1" out="$2" n="${3:-16}" hdr="${4:-}"
-    local total ch parts i s e exp got hdrs=()
+    local total ch parts i s e exp got hdrs=() pids=()
     [ -n "$hdr" ] && hdrs=(-H "$hdr")
     total=$(curl -fsIL "${hdrs[@]}" "$url" 2>/dev/null | grep -i '^content-length' | tail -1 | tr -d '\r' | awk '{print $2}')
     [ -n "$total" ] || return 1
@@ -127,9 +127,9 @@ descargar_rangos() { # url destino partes [header]
         ( for a in 1 2 3 4; do
             curl -fsL --retry 3 -r "${s}-${e}" "${hdrs[@]}" "$url" -o "$parts/p$i" && break
             sleep 2
-          done ) &
+          done ) & pids+=($!)
     done
-    wait
+    wait "${pids[@]}"
     for i in $(seq 0 $((n-1))); do
         s=$((i*ch)); e=$((s+ch-1)); [ "$e" -ge "$total" ] && e=$((total-1))
         exp=$((e-s+1)); got=$(stat -c%s "$parts/p$i" 2>/dev/null || echo 0)
@@ -257,6 +257,7 @@ if ! curl -s --max-time 3 http://localhost:8188/system_stats >/dev/null; then
     log "Arrancando ComfyUI en :8188..."
     cd "$COMFY"
     setsid nohup "$COMFY/venv/bin/python" main.py --listen 0.0.0.0 --port 8188 > /root/logs_comfyui.log 2>&1 &
+    disown 2>/dev/null || true
     for i in $(seq 1 60); do
         curl -s --max-time 2 http://localhost:8188/system_stats >/dev/null && break
         sleep 2
