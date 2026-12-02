@@ -255,12 +255,43 @@ Explicacion nodo a nodo:
 Version para principiantes, con "que es cada modelo y para que sirve":
   seccion 8 de esta guia.
 
-IMPORTANTE — el chat y ComfyUI no caben juntos en 48 GB:
-  Antes de generar imagenes:
-      ollama stop qwen3.8-27b-uncensored
-  Antes de volver al chat, libera ComfyUI:
-      curl -X POST http://localhost:8188/free -H 'Content-Type: application/json' \
-        -d '{"unload_models":true,"free_memory":true}'
+IMPORTANTE — CUANTO OCUPAN LAS COSAS (medido en una A40 de 46 GB):
+
+  Modelo del chat (qwen3.8-27b-uncensored, contexto 65k) ....... 33 GB
+  Modelo del chat rapido (qwen3-fast, contexto 16k) ............ 28 GB
+  ComfyUI con Krea 2 Turbo (imagen 832x1216, 8 pasos) .......... 16 GB
+  ComfyUI con upscale 4x + FaceDetailer (mismo workflow) ....... 29 GB
+
+  Resumen practico:
+    - Chat "normal" (65k) + ComfyUI  -> NO caben. Por eso habia que
+      descargar uno antes de usar el otro.
+    - Chat rapido (qwen3-fast) + ComfyUI generando  -> SI caben (43,7 GB de
+      46). La velocidad no baja: 12,7 s con el chat cargado vs 12,9 s solo.
+    - Chat rapido + upscale con FaceDetailer -> entra, pero por 0,6 GB. Muy
+      justo: si anades LoRAs o subes de resolucion, revienta.
+    - Si vas a hacer upscale, batch de varias imagenes o video (H3): descarga
+      el chat primero, siempre.
+
+  Esos numeros son REALES, medidos con nvidia-smi en una A40. En una GPU de
+  98 GB (RTX PRO 6000) todo cabe a la vez sin tocar nada.
+
+  Como cambiar de uno a otro:
+    Antes de generar imagenes:   ollama stop qwen3-fast
+                                 (o ollama stop qwen3.8-27b-uncensored)
+    Antes de volver al chat:     curl -X POST http://localhost:8188/free \
+                                   -H 'Content-Type: application/json' \
+                                   -d '{"unload_models":true,"free_memory":true}'
+
+  Como saber quien esta usando la VRAM ahora mismo:
+      ollama ps                     (si dice "100% GPU" esta entero en la GPU;
+                                     si dice "10%/90% CPU/GPU" esta desbordando
+                                     a RAM y va lento)
+      nvidia-smi                    (tabla de procesos y MiB por proceso)
+
+  Truco: si no quieres acordarte de descargar el chat, arranca Ollama con
+      OLLAMA_KEEP_ALIVE=0
+  y suelta la VRAM solo en cuanto termina de responder. Eso se pone en el
+  servicio (systemd) o en el script que lo lanza.
 
 Flujo completo (prompt -> imagen -> volver al chat):
   https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/USO-LLM-COMFY.md
