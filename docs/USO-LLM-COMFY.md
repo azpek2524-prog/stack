@@ -1,0 +1,196 @@
+# Usar el LLM y ComfyUI juntos (en una GPU de 48 GB)
+
+Este pod tiene dos motores:
+
+  1. LLM local (Qwen3.8 27B en Ollama) -> chat en Open WebUI :8080 y Hermes.
+  2. ComfyUI + Krea 2 (bigLove) -> imágenes en :8188.
+
+No caben los dos modelos en VRAM a la vez. La clave es usarlos EN SECUENCIA:
+el LLM escribe el prompt, se libera, ComfyUI genera la imagen, se libera
+ComfyUI y se vuelve al chat. Todo se hace desde el navegador y, si algo falla,
+Hermes lo diagnostica y repara.
+
+--------------------------------------------------------------------------------
+ 1. EL FLUJO COMPLETO (texto -> imagen)
+--------------------------------------------------------------------------------
+
+Paso 1 — Pide el prompt al LLM
+  Abre Open WebUI (https://<pod>-8080.proxy.runpod.net) o el terminal con:
+      hermes
+  Y pide, por ejemplo:
+      "Convierte esta idea en un prompt para Krea 2: mujer en lencería en un
+       dormitorio, luz de ventana, foto de móvil, estilo amateur."
+  Hermes tiene la skill `krea2-prompt`: devuelve UN párrafo en inglés de 60-110
+  palabras, listo para pegar. No añade explicaciones.
+
+  Si usas Open WebUI en vez de Hermes, pide lo mismo al modelo
+  qwen3.8-27b-uncensored: "genera un prompt en inglés para Krea 2..." y copia
+  solo el párrafo.
+
+Paso 2 — Libera la VRAM del LLM (obligatorio en 48 GB)
+  En el terminal del pod:
+      ollama stop qwen3.8-27b-uncensored
+  Comprueba que se ha descargado:
+      ollama ps
+  (La tabla debe quedar vacía o sin ese modelo.)
+
+Paso 3 — Genera en ComfyUI
+  Abre https://<pod>-8188.proxy.runpod.net/
+  - Arrastra `krea2_biglove_t2i.json` al lienzo si no está ya abierto.
+  - Pega el prompt en el nodo [7] "Prompt positivo".
+  - Ajusta resolución en [9] (832x1216 retrato, 1216x832 horizontal).
+  - Pulsa "Queue".
+  - La primera generación tarda 1-3 minutos (carga 26 GB de modelo en VRAM).
+  - Resultado en /root/apps/ComfyUI/output/ y en el visor del nodo SaveImage.
+
+Paso 4 — Vuelve al chat
+  Antes de preguntar otra cosa al LLM, libera ComfyUI:
+  - En ComfyUI: menú -> "Free model and node cache".
+  - O en el terminal:
+      curl -X POST http://localhost:8188/free -H 'Content-Type: application/json' \
+        -d '{"unload_models":true,"free_memory":true}'
+  Luego el LLM volverá a cargar solo cuando le escribas.
+
+Regla mental:
+  CHAT (LLM cargado)  ->  ollama stop  ->  IMAGEN (ComfyUI cargado)
+  ->  ComfyUI free    ->  CHAT ...
+
+--------------------------------------------------------------------------------
+ 2. EDITAR UNA FOTO EXISTENTE (KreaEdit)
+--------------------------------------------------------------------------------
+
+  1. Sube tu foto:
+     - Arrástrala al nodo [93] LoadImage, o
+     - cópiala a /root/apps/ComfyUI/input/ y selecciónala en el desplegable.
+  2. Abre KreaEdit.json.
+  3. En [84] Krea2EditGroundedEncode escribe qué quieres:
+       "la misma mujer, ahora sentada en el sofá, luz cálida de lámpara,
+        foto de móvil, sin cambiar su cara ni el pelo"
+     Cuanto más concreta sea la instrucción, mejor conserva la identidad.
+     El LoRA [106] (krea2_identity_edit_v2) y el parche [79] son los que
+     mantienen la cara; no los quites salvo que quieras otra cosa.
+  4. Ajusta el ratio en [83] (2:3 retrato por defecto).
+  5. Queue. Para una versión grande usa el workflow separado
+     krea2_biglove_upscale_fd.json (upscale 4x + FaceDetailer).
+
+Nota: KreaEdit no es un "inpainting" clásico; re-genera la escena guiándose por
+la imagen y el texto. Para cambios muy locales (quitar una etiqueta, cambiar un
+tatuaje) ComfyUI tiene workflows específicos que no están en este kit.
+
+--------------------------------------------------------------------------------
+ 3. PROMPTS: CÓMO PEDIRLOS BIEN
+--------------------------------------------------------------------------------
+
+Krea 2 responde a lenguaje natural, no a listas de tags. Estructura:
+
+  sujeto + acción/pose -> cuerpo y detalles -> ropa/estado -> cámara/ángulo ->
+  escenario -> luz/color -> medio/estética
+
+Ejemplo de idea en español:
+  "chica rubia en la playa al atardecer, bikini mojado, foto de móvil"
+
+Prompt que debería devolver el LLM:
+  "Amateur smartphone photograph of a blonde woman standing at the shoreline at
+   sunset, wet bikini clinging to her body, salt water droplets on tanned skin,
+   medium full-body shot from a slightly low angle, turbulent waves behind her,
+   warm golden backlight with soft lens flare, candid vacation photo aesthetic,
+   slight motion blur, realistic skin texture."
+
+Negativo recomendado (nodo [8]):
+  "blurry, low quality, deformed, watermark, text, oversaturated, cartoon,
+   extra fingers, bad anatomy"
+
+Consejos:
+- 60-110 palabras. Más largo no es mejor.
+- Si quieres NSFW explícito, dilo en la idea; la skill está configurada para
+  describirlo de forma visual y directa.
+- Para variaciones, cambia UNA cosa por tirada (pose, luz, ropa) y mantén la
+  seed fija para comparar.
+- Para más realismo: "amateur smartphone photo, candid, natural skin texture,
+  slight motion blur". Para más limpio: "studio photo, softbox lighting, sharp
+  focus".
+
+--------------------------------------------------------------------------------
+ 4. PEDIRLE AYUDA A HERMES
+--------------------------------------------------------------------------------
+
+Hermes está instalado y configurado con el modelo local. Se abre con:
+
+    hermes
+
+Cosas que puedes preguntarle (en español):
+
+  - "Revisa si el setup está bien y arréglalo si algo falla."
+      -> ejecuta `bash /root/doctor.sh --fix`, interpreta el resultado y
+         arranca Ollama/Open WebUI/ComfyUI si están caídos.
+
+  - "ComfyUI no responde, ¿qué hago?"
+      -> mira el puerto, el log y reinicia el servicio.
+
+  - "Me sale CUDA out of memory al generar."
+      -> comprueba `ollama ps`, para el LLM y te dice cómo liberar VRAM.
+
+  - "Convierte esta idea en un prompt para Krea 2: ..."
+      -> usa la skill `krea2-prompt`.
+
+  - "¿Cómo activo el upscale de KreaEdit?"
+      -> consulta /root/docs/NODOS-COMFY.md y te explica los nodos.
+
+  - "¿Qué es el nodo KSampler y qué toco?"
+      -> idem.
+
+Documentos que Hermes puede leer:
+    /root/GUIA-AMIGO.txt
+    /root/docs/NODOS-COMFY.md
+    /root/docs/USO-LLM-COMFY.md
+    /root/doctor.sh
+
+Si Hermes no arranca o el modelo no responde:
+    bash /root/doctor.sh --fix
+    ollama list
+    hermes config get model.default
+
+--------------------------------------------------------------------------------
+ 5. COMANDOS ÚTILES
+--------------------------------------------------------------------------------
+
+Ver qué está cargado en la GPU:
+    ollama ps
+    nvidia-smi --query-gpu=memory.used --format=csv,noheader
+
+Parar el LLM:
+    ollama stop qwen3.8-27b-uncensored
+
+Liberar ComfyUI:
+    curl -X POST http://localhost:8188/free -H 'Content-Type: application/json' \
+      -d '{"unload_models":true,"free_memory":true}'
+
+Ver logs:
+    tail -20 /root/logs_ollama.log
+    tail -20 /root/logs_openwebui.log
+    tail -20 /root/logs_comfyui.log
+
+Diagnóstico completo:
+    bash /root/doctor.sh --fix
+
+Reinstalar/actualizar sin perder nada (idempotente):
+    curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash
+    (pedirá CIVITAI_API_KEY si falta; no vuelve a bajar lo que ya está)
+
+--------------------------------------------------------------------------------
+ 6. EJEMPLO DE SESIÓN COMPLETA
+--------------------------------------------------------------------------------
+
+  1. Abres Open WebUI y pides a qwen3.8:
+       "Prompt Krea 2: mujer de espaldas en una ducha, pelo mojado, luz fría,
+        foto amateur."
+  2. Copias el párrafo en inglés.
+  3. Terminal:  ollama stop qwen3.8-27b-uncensored
+  4. Abres ComfyUI :8188, workflow t2i, pegas el prompt, Queue.
+  5. En 2 minutos tienes la imagen en output/.
+  6. Menú de ComfyUI -> "Free model and node cache".
+  7. Vuelves a Open WebUI y sigues chateando.
+
+Si algo no cuadra en cualquier paso:
+    hermes
+    > "Revisa el setup y dime qué está mal."
