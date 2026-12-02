@@ -33,12 +33,18 @@ POD
 
 GPU (A40 48 GB)
   La tarjeta grafica. "48 GB" es la VRAM: cuanta memoria tienen los modelos.
-  Con 48 GB caben el LLM (29 GB) o el modelo de imagenes (13 GB), pero NO los
-  dos a la vez. Se usan por turnos.
+  Cifras REALES medidas en una A40 (46 GB utiles):
+    - modelo de imagenes solo ................ 13 GB
+    - chat rapido (qwen3-fast) solo .......... 28 GB
+    - chat rapido + imagenes a la vez ........ 41 GB  -> SI caben
+    - chat con contexto 65536 ................ 33 GB  -> este NO cabe con imagenes
+  O sea: para conversar mientras generas, usa qwen3-fast (contexto 16384).
+  Para el modelo de 65536 o para upscale/video, libera la VRAM primero.
 
 OLLAMA
-  Motor que carga y ejecuta el modelo de lenguaje. Escucha en el puerto interno
-  11434 (no expuesto a internet). No lo usas directamente.
+  Motor que carga y ejecuta el modelo de lenguaje. Escucha en el puerto 11434;
+  el instalador lo abre en 0.0.0.0 para que otra instancia de RunPod pueda
+  conectarse. No lo usas directamente.
 
 MODELO DE CHAT (Qwen3.8 27B "abliterated", Q8_0)
   El cerebro del chat. "Q8_0" es la calidad de compresion (29 GB). "27B" son
@@ -287,6 +293,11 @@ IMPORTANTE — CUANTO OCUPAN LAS COSAS (medido en una A40 de 46 GB):
                                      si dice "10%/90% CPU/GPU" esta desbordando
                                      a RAM y va lento)
       nvidia-smi                    (tabla de procesos y MiB por proceso)
+
+  Ojo: si acabas de generar imagenes y lanzas el chat, ComfyUI tiene todavia
+  ~13 GB cogidos y Ollama se desborda a CPU (lo veras como "7%/93% CPU/GPU").
+  Suelta primero:  curl -s -X POST http://127.0.0.1:8188/free ... (comando de
+  arriba) y despues habla con el chat. Asi vuelve a "100% GPU".
 
   Truco: si no quieres acordarte de descargar el chat, arranca Ollama con
       OLLAMA_KEEP_ALIVE=0
