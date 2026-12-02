@@ -42,6 +42,17 @@ Volver al local: `hermes model` → Ollama, o
 `hermes config set model.base_url http://127.0.0.1:11434/v1`.
 Detalle en `GUIA-AMIGO.txt`, sección 11.
 
+## ¿Una GPU o dos?
+
+En una A40 de 46 GB el chat rápido (`qwen3-fast`, 16k) y ComfyUI Turbo caben
+juntos (43,7 GB medidos). Con el modelo de 65k, con upscale, con H3 o con
+batches grandes **no** caben: hay que liberar uno.
+
+Si quieres las dos cosas a tope, monta **dos instancias** en RunPod — una con el
+LLM y otra con ComfyUI. ComfyUI se queda con toda su VRAM y el chat nunca se
+descarga; a cambio pagas dos GPUs. Puertos, URLs del proxy y cómo apuntar Hermes
+y Open WebUI al otro pod: apartado «DOS PODS EN VEZ DE UNO» de `GUIA-AMIGO.txt`.
+
 ## Requisitos
 
 - RunPod GPU 48 GB (A40/A6000/L40S).
