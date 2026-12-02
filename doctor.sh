@@ -31,8 +31,11 @@ echo "=================================================================="
 
 # --- GPU ---------------------------------------------------------------------
 if command -v nvidia-smi >/dev/null; then
-    GPU=$(nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv,noheader | head -1)
-    ok "GPU: $GPU"
+    GNAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
+    GTOTAL=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+    GUSED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)
+    GFREE=$(( ${GTOTAL:-0} - ${GUSED:-0} ))
+    ok "GPU: ${GNAME:-?} (${GUSED:-?} MiB usados, ${GFREE} MiB libres de ${GTOTAL:-?})"
 else
     fail "nvidia-smi no existe: el pod no tiene GPU."
 fi
