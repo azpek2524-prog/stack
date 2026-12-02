@@ -23,6 +23,9 @@ MODEL_FILE="Huihui-Qwen3.8-27B-abliterated-Q8_0.gguf"
 MODEL_SIZE=29047084320
 MODEL_URL="https://huggingface.co/${MODEL_REPO}/resolve/main/${MODEL_FILE}"
 GGUF="/root/models/gguf/${MODEL_FILE}"
+STACK="${STACK:-llm}"
+BASE_URL="${STACK_BASE_URL:-https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main}"
+case "$STACK" in llm|comfy) ;; *) echo "STACK inválido: $STACK (usa llm|comfy)" >&2; exit 1;; esac
 
 mkdir -p /root/logs /root/apps /root/models/gguf
 LOG="/root/logs_instalacion.txt"
@@ -33,7 +36,7 @@ warn() { echo "[instalador $(date +%H:%M:%S)] AVISO: $*" >&2; }
 die()  { echo "[instalador $(date +%H:%M:%S)] ERROR: $*" >&2; exit 1; }
 
 echo "=================================================================="
-echo " Instalador del stack LLM — GPU 48GB"
+echo " Instalador del stack — modo: $STACK"
 echo "=================================================================="
 
 # --- 0. Comprobaciones previas ------------------------------------------------
@@ -235,6 +238,30 @@ else
     warn "Hermes no quedó en PATH; Open WebUI funciona igual."
 fi
 
+# --- 5b. Documentación, skills y doctor para Hermes -------------------------
+log "Instalando documentación y skills de Hermes..."
+mkdir -p /root/docs /root/.hermes/skills/krea2-prompt /root/.hermes/skills/runpod-stack-doctor
+for f in GUIA-AMIGO.txt; do
+    curl -fsSL "$BASE_URL/$f" -o "/root/$f" 2>/dev/null || warn "No pude bajar $f"
+done
+for f in NODOS-COMFY.md USO-LLM-COMFY.md; do
+    curl -fsSL "$BASE_URL/docs/$f" -o "/root/docs/$f" 2>/dev/null || warn "No pude bajar docs/$f"
+done
+curl -fsSL "$BASE_URL/doctor.sh" -o /root/doctor.sh 2>/dev/null && chmod +x /root/doctor.sh || warn "No pude bajar doctor.sh"
+curl -fsSL "$BASE_URL/skills/krea2-prompt/SKILL.md" -o /root/.hermes/skills/krea2-prompt/SKILL.md 2>/dev/null || warn "No pude bajar la skill krea2-prompt"
+curl -fsSL "$BASE_URL/skills/runpod-stack-doctor/SKILL.md" -o /root/.hermes/skills/runpod-stack-doctor/SKILL.md 2>/dev/null || warn "No pude bajar la skill runpod-stack-doctor"
+
+# --- 5c. ComfyUI (opcional, STACK=comfy) ------------------------------------
+if [ "$STACK" = "comfy" ]; then
+    log "Instalando ComfyUI + modelos de imagen (puede tardar 10-20 min)..."
+    curl -fsSL "$BASE_URL/instalar-comfyui.sh" -o /tmp/instalar-comfyui.sh \
+        || die "No pude descargar instalar-comfyui.sh"
+    STACK_BASE_URL="$BASE_URL" \
+    CIVITAI_API_KEY="${CIVITAI_API_KEY:-}" \
+    SKIP_CIVITAI="${SKIP_CIVITAI:-0}" \
+        bash /tmp/instalar-comfyui.sh || die "Falló la instalación de ComfyUI."
+fi
+
 # --- 6. Verificación final ---------------------------------------------------
 log "Esperando a que Open WebUI responda..."
 for i in $(seq 1 36); do
@@ -248,6 +275,9 @@ echo " LISTO"
 echo "------------------------------------------------------------------"
 curl -s -o /dev/null -w "  Open WebUI (:8080) ....... HTTP %{http_code}\n" http://localhost:8080/ || true
 curl -s -o /dev/null -w "  Ollama (:11434) .......... HTTP %{http_code}\n" http://localhost:11434/api/version || true
+if [ "$STACK" = "comfy" ]; then
+    curl -s -o /dev/null -w "  ComfyUI (:8188) .......... HTTP %{http_code}\n" http://localhost:8188/ || true
+fi
 ollama list 2>/dev/null | grep -E '^qwen3' | sed 's/^/  modelo: /'
 nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv,noheader 2>/dev/null | sed 's/^/  GPU: /'
 echo "  Disco libre: $(df -BG --output=avail /root | tail -1 | tr -dc '0-9')GB"
@@ -255,6 +285,7 @@ echo "------------------------------------------------------------------"
 if [ -n "${RUNPOD_POD_ID:-}" ]; then
     echo "  ABRE ESTO EN TU NAVEGADOR:"
     echo "    https://${RUNPOD_POD_ID}-8080.proxy.runpod.net/"
+    [ "$STACK" = "comfy" ] && echo "    https://${RUNPOD_POD_ID}-8188.proxy.runpod.net/  (ComfyUI)"
 else
     echo "  Abre en el navegador la URL pública del puerto 8080 de tu pod."
 fi
@@ -263,6 +294,8 @@ echo "  El PRIMER usuario que se registre será el administrador."
 echo "  Modelo recomendado: qwen3.8-27b-uncensored   (calidad)"
 echo "  Modelo rápido:      qwen3-fast              (respuestas cortas)"
 echo "  Para que el chat use internet: activa el globo de búsqueda web."
+echo "  Para comprobar/reparar todo:  bash /root/doctor.sh --fix"
+echo "  Dudas del setup: abre 'hermes' y pregunta."
 echo "=================================================================="
 echo "  Log completo: /root/logs_instalacion.txt"
 echo "=================================================================="
