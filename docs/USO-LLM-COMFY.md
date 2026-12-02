@@ -5,10 +5,26 @@ Este pod tiene dos motores:
   1. LLM local (Qwen3.8 27B en Ollama) -> chat en Open WebUI :8080 y Hermes.
   2. ComfyUI + Krea 2 (bigLove) -> imágenes en :8188.
 
-No caben los dos modelos en VRAM a la vez. La clave es usarlos EN SECUENCIA:
-el LLM escribe el prompt, se libera, ComfyUI genera la imagen, se libera
-ComfyUI y se vuelve al chat. Todo se hace desde el navegador y, si algo falla,
-Hermes lo diagnostica y repara.
+Con el modelo de chat grande (contexto 65k) NO caben los dos en VRAM a la vez.
+Con el modelo rapido (`qwen3-fast`, contexto 16k) SI caben, medido en una A40 de
+46 GB: 28 GB el chat + 16 GB ComfyUI Turbo = 43,7 GB de pico, y la velocidad no
+baja (12,7 s por imagen con el chat cargado vs 12,9 s solo).
+
+Cifras reales medidas con nvidia-smi en A40 46 GB:
+
+  qwen3.8-27b-uncensored (65k ctx) .......... 33 GB   (ya desborda solo: 10% CPU)
+  qwen3-fast            (16k ctx) .......... 28 GB
+  ComfyUI Krea 2 Turbo (832x1216, 8 pasos) . 16 GB
+  ComfyUI upscale 4x + FaceDetailer ....... 29 GB   (+ chat = 45,5 GB, al limite)
+
+Regla: chat rapido + imagenes normales = a la vez. Upscale, FaceDetailer, batch
+> 1 o video (H3) = libera el chat antes, o revientas la VRAM. En una GPU de
+98 GB cabe todo siempre.
+
+El flujo clasico (secuencial) sigue siendo el mas seguro y es el que describe
+esta guia: el LLM escribe el prompt, se libera, ComfyUI genera la imagen, se
+libera ComfyUI y se vuelve al chat. Todo se hace desde el navegador y, si algo
+falla, Hermes lo diagnostica y repara.
 
 --------------------------------------------------------------------------------
  1. EL FLUJO COMPLETO (texto -> imagen)
