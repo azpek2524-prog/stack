@@ -293,6 +293,63 @@ IMPORTANTE — CUANTO OCUPAN LAS COSAS (medido en una A40 de 46 GB):
   y suelta la VRAM solo en cuanto termina de responder. Eso se pone en el
   servicio (systemd) o en el script que lo lanza.
 
+  DOS PODS EN VEZ DE UNO (si quieres todo a la vez, o ir mas rapido):
+
+  Si tener el chat y las imagenes al mismo tiempo te importa de verdad, o si
+  quieres hacer upscale y VIDEO sin pelearte con la VRAM, monta DOS instancias
+  en RunPod:
+
+      POD A  ->  solo el LLM (Ollama + Open WebUI + Hermes)
+      POD B  ->  solo ComfyUI (+ H3 para video)
+
+  Ventajas:
+    - ComfyUI se queda con TODA la VRAM de su GPU: upscale, FaceDetailer, H3 y
+      batches grandes dejan de ser un problema.
+    - El chat nunca se descarga: respondes al instante mientras se generan
+      imagenes en la otra instancia.
+    - Si una se cae o se queda sin VRAM, la otra sigue funcionando.
+
+  Inconveniente: pagas dos GPUs a la vez. Si solo generas imagenes sueltas, NO
+  merece la pena: usa un solo pod como se explica arriba.
+
+  COMO SE CONECTAN (esto es lo unico que hay que hacer distinto):
+
+  1. Crea el segundo pod con la MISMA plantilla y EL MISMO kit, en la misma
+     region (misma zona = red interna mas rapida y sin coste de salida).
+  2. Al crear cada pod, expone sus puertos:
+        POD A (LLM):   11434 (Ollama, para que el otro pod le hable) y 8080
+        POD B (Comfy): 8188 (ComfyUI)
+     RunPod te da una URL del tipo
+        https://<pod-id>-11434.proxy.runpod.net
+  3. En el POD B no hace falta Ollama. En el POD A no hace falta ComfyUI
+     (puedes saltarte ese instalador y ahorrar 20 GB de disco).
+  4. Para que Hermes del POD B use el LLM del POD A, en el POD B:
+        hermes config set model.provider custom:qwen-ollama
+        hermes config set model.base_url https://<pod-id-A>-11434.proxy.runpod.net/v1
+        hermes config set model.api_mode chat_completions
+        hermes config set model.default qwen3-fast:latest
+     (el Ollama del kit ya escucha en 0.0.0.0:11434, asi que acepta conexiones
+     de fuera sin tocar nada mas)
+     Si Hermes sigue yendo al 127.0.0.1, edita tambien ~/.hermes/config.yaml y
+     cambia esa misma URL dentro del bloque custom_providers -> qwen-ollama.
+     Y si usas el modelo rapido, baja el contexto:
+        hermes config set model.context_length 16384
+        hermes config set model.ollama_num_ctx 16384
+  5. Para que Open WebUI del POD B apunte al POD A:
+     Settings -> Connections -> anade  https://<pod-id-A>-11434.proxy.runpod.net
+     con la API key vacia.
+  6. ComfyUI del POD B se abre igual que siempre:
+        https://<pod-id-B>-8188.proxy.runpod.net
+
+  Aviso: esas URLs son publicas (cualquiera con el enlace puede usar tu Ollama).
+  No pongas ahi datos personales. Si quieres cerrarlo, RunPod permite exponer el
+  puerto como TCP en vez de HTTP y usar un tunel SSH.
+
+  Si lo que quieres es solo acelerar la generacion de imagenes (no el chat), la
+  opcion barata es NO montar dos pods, sino:
+    - usar una GPU mas grande en un solo pod (98 GB: todo cabe, nada que liberar)
+    - o bajar pasos/resolucion y usar el modelo Turbo (8 pasos) en vez del base
+
 Flujo completo (prompt -> imagen -> volver al chat):
   https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/USO-LLM-COMFY.md
   (en el pod: /root/docs/USO-LLM-COMFY.md)
