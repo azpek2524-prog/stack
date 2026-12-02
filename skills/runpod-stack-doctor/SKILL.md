@@ -42,8 +42,13 @@ con modelo local, y documentación en /root.
    - Falta un modelo o un archivo:
          ls -lh /root/models/gguf/
          ls -lh /root/apps/ComfyUI/models/diffusion_models/
-     y vuelve a ejecutar el instalador (es idempotente):
+     y vuelve a ejecutar el instalador público (es idempotente):
          curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash
+     Si falta el checkpoint de Civitai, pide al usuario su CIVITAI_API_KEY
+     (https://civitai.com/user/account -> API Keys) y vuelve a ejecutar el
+     comando. NO uses /root/scripts/dl_biglove_parallel.sh ni bootstrap_krea2.sh:
+     pueden no existir en este pod o ser del dueño anterior. El único instalador
+     válido es el comando público de arriba.
 
    - Hermes sin config:
          ls /root/.hermes/config.yaml
