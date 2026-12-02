@@ -1,0 +1,175 @@
+================================================================================
+ CÓMO COMPARTIR ESTE SETUP CON TU AMIGO (actualizado: LLM + ComfyUI NSFW)
+================================================================================
+
+Contenido del kit en /root/compartir:
+  - instalar-stack-llm.sh    instalador principal (LLM + WebUI + Hermes + doctor)
+  - instalar-comfyui.sh      ComfyUI + Krea 2 (Turbo público o bigLove) + workflows
+  - adaptar_workflows.py     reapunta workflows al modelo instalado (lo llama el instalador)
+  - graph2api.py             ejecuta un workflow del canvas desde la terminal
+  - comfyui_up.sh            arranca ComfyUI desacoplado (no muere al cerrar la pestaña)
+  - doctor.sh                diagnóstico y auto-reparación
+  - GUIA-AMIGO.txt           guía completa para principiantes
+  - README.md                portada del repo
+  - docs/NODOS-COMFY.md      explicación nodo a nodo
+  - docs/USO-LLM-COMFY.md    flujo LLM + ComfyUI en 48 GB
+  - workflows/               3 plantillas + ejemplo.png
+  - skills/                  krea2-prompt + runpod-stack-doctor
+
+Todo el kit pesa < 60 KB. Los modelos NO se suben: se descargan en el pod desde
+HF público y Civitai con la API key del amigo.
+
+
+--------------------------------------------------------------------------------
+ LA RECOMENDACIÓN EN UNA FRASE
+--------------------------------------------------------------------------------
+
+Publica el kit en un repo PÚBLICO de Hugging Face. Tu amigo crea el pod, pega
+UN comando y espera. No necesita cuenta de HF, ni de OpenRouter, ni tokens
+tuyos, ni tocar Linux. La clave de Civitai es OPCIONAL: sin clave se instala
+Krea 2 Turbo fp8 (13 GB, público); con clave, bigLove (25,6 GB).
+
+Por qué NO compartir tu repo privado hermes-runpod-backup:
+  - Contiene state-backup.db con TUS conversaciones.
+  - Contiene tokens.bin y posibles claves.
+  - Contiene references/ personales y tu config.
+  - Su bootstrap restauraría tus datos encima del pod del amigo.
+  Es tu backup, no un instalador para terceros.
+
+
+--------------------------------------------------------------------------------
+ OPCIÓN A (RECOMENDADA): REPO PÚBLICO EN HUGGING FACE
+--------------------------------------------------------------------------------
+
+Ya está creado: https://huggingface.co/Crisdxdxxd/stack-amigo
+
+Para actualizarlo tras un cambio:
+
+    hf upload Crisdxdxxd/stack-amigo /root/compartir . --repo-type model
+
+Comprueba que se descarga sin login:
+
+    curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | head -3
+
+Mándale a tu amigo:
+
+    Guía:
+    https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/GUIA-AMIGO.txt
+
+    Comando en el terminal del pod:
+    curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash
+
+Antes de publicar, revisa el checklist de abajo. Coste del repo: 0.
+
+
+--------------------------------------------------------------------------------
+ OPCIÓN B (FRICCIÓN CERO): PLANTILLA DE RUNPOD
+--------------------------------------------------------------------------------
+
+Plantilla = configuración del pod guardada (GPU, imagen, disco, puertos) para
+que tu amigo no rellene nada. Con un comando de inicio, se instala solo.
+
+En RunPod -> "Templates" -> "New Template":
+
+  Nombre:          Stack Amigo LLM + Comfy
+  Imagen:          runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04
+  Container disk:  150 GB
+  Puertos HTTP:    8080,8188
+  Volume:          ninguno
+  Env vars:        ninguna
+  Start command:
+
+    bash -lc "curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash; tail -f /dev/null"
+
+  Guarda y comparte la plantilla (pública o por enlace).
+
+Qué pasa:
+  - Al arrancar el pod se ejecuta el instalador (visible en logs del pod).
+  - La API key de Civitai se pide por /dev/tty: en un arranque automático NO hay
+    terminal interactivo, así que la descarga de Civitai fallará.
+    Solución: que el amigo pegue el comando a mano la primera vez, o poner la
+    key como variable de entorno del pod (CIVITAI_API_KEY) — decisión suya.
+  - "tail -f /dev/null" mantiene el contenedor vivo.
+  - Al reiniciar el pod, el comando se repite: el instalador detecta lo ya
+    instalado, arranca los servicios y no vuelve a descargar.
+
+Recomendación práctica: usa la plantilla solo si pones CIVITAI_API_KEY como env
+var del pod (con el aviso de que queda guardada en RunPod). Si no, mejor el
+comando manual de la Opción A.
+
+
+--------------------------------------------------------------------------------
+ OPCIÓN C: REPO PRIVADO + ACCESO PARA TU AMIGO (NO RECOMENDADA)
+--------------------------------------------------------------------------------
+
+Problemas:
+  - Tu amigo necesita cuenta HF y token; más pasos y más errores.
+  - Si le das acceso a hermes-runpod-backup, ve tus sesiones y tokens.
+  - Si haces una copia privada sanitizada, es más trabajo que la Opción A.
+Solo tendría sentido si el kit no pudiera ser público. No es el caso.
+
+
+--------------------------------------------------------------------------------
+ OPCIÓN D: IMAGEN DOCKER PREINSTALADA
+--------------------------------------------------------------------------------
+
+Cómoda al arrancar, pero:
+  - La imagen pesa 60-100 GB (modelos incluidos): build, push, almacenamiento.
+  - Cada cambio obliga a reconstruir.
+  - Para 1-2 amigos no compensa.
+Recomendada solo si esto crece a decenas de usuarios.
+
+
+--------------------------------------------------------------------------------
+ QUÉ PASA CON LOS MODELOS QUE ESTÁN EN TU REPO PRIVADO
+--------------------------------------------------------------------------------
+
+El kit público NO los usa. Para que sea reproducible sin compartir tu backup:
+
+  - Checkpoint por defecto: Krea 2 Turbo fp8 (Comfy-Org/Krea-2, público, 13 GB).
+      Sin cuentas, 8 pasos. Es lo que baja el instalador si no hay clave.
+  - Checkpoint opcional: bigLove KreaLife 1 (Civitai 3153561, fileId 3034867).
+  - Text encoder + VAE: repos públicos de Hugging Face (Comfy-Org/Krea-2).
+  - LoRA smartphone: Civitai 3151907.
+  - Upscaler + detector de caras: Hugging Face público.
+
+El workflow FinePorn v4 de tu repo privado NO se reproduce exactamente porque
+algunos LoRA (igbadie-krea2-turbo, wetness, KreaAmateur_V2) no están disponibles
+públicamente. Por eso el t2i público se adaptó a bigLove.
+Si quieres el FinePorn exacto para tu amigo, hay que crear un repo privado de
+modelos (solo archivos, sin datos personales), subir esos LoRA y darle acceso.
+Es más trabajo; el kit actual funciona sin eso.
+
+
+--------------------------------------------------------------------------------
+ CHECKLIST ANTES DE PUBLICAR
+--------------------------------------------------------------------------------
+
+[ ] Sin secretos:
+      grep -RInE 'hf_[A-Za-z0-9]{10}|sk-or-|rpa_|github_pat_|civitai.*token=[A-Za-z0-9]|Bearer [A-Za-z0-9]' /root/compartir
+    -> sin resultados (las variables ${CIVITAI_API_KEY} no cuentan).
+[ ] Sin rutas ni datos personales (pod ID, IP, email, nombres).
+[ ] Sin tokens.bin, state-backup.db, sesiones ni references.
+[ ] bash -n de los 3 scripts.
+[ ] doctor.sh se ejecuta sin errores de sintaxis.
+[ ] Los workflows cargan en ComfyUI (nodos en negro, no rojos).
+[ ] `python3 adaptar_workflows.py workflows/ models/` deja los 3 workflows apuntando
+    al modelo existente y hace bypass de LoRAs ausentes.
+[ ] Instalación sin clave de Civitai funciona (Enter vacío -> baja Turbo 13 GB).
+[ ] La guía explica qué es cada modelo/nodo, cómo buscar modelos en Civitai y
+    cómo cambiar Hermes entre Ollama local y OpenRouter (secciones 8-11).
+[ ] El comando público funciona en un pod ya instalado (idempotente).
+[ ] La guía usa la URL correcta del repo.
+
+
+--------------------------------------------------------------------------------
+ MANTENIMIENTO
+--------------------------------------------------------------------------------
+
+- Cambias un script -> `bash -n`, pruebas, `hf upload` de nuevo.
+- Tu amigo solo repite el comando; es idempotente.
+- Tu backup personal sigue en tu repo privado, aparte.
+- Coste recurrente: 0 (repo público + modelos públicos/Civitai del amigo).
+  Tu amigo paga su propia GPU en RunPod.
+
+================================================================================

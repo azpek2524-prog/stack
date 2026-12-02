@@ -194,3 +194,33 @@ Reinstalar/actualizar sin perder nada (idempotente):
 Si algo no cuadra en cualquier paso:
     hermes
     > "Revisa el setup y dime qué está mal."
+
+## ComfyUI tras cerrar la conexión
+
+Los servicios NO deben arrancarse con `nohup ... &` a secas: si el shell que los
+lanza es una terminal de Hermes, mueren al cerrar la sesión. Todos los scripts
+usan ahora `setsid nohup ... &`. Para relanzar a mano:
+
+    bash /root/scripts/comfyui_up.sh        # idempotente, desacoplado
+
+## Ejecutar un workflow del canvas desde la terminal
+
+`/root/scripts/graph2api.py` convierte un workflow en formato gráfico (el que se
+arrastra al canvas) al formato API y lo ejecuta:
+
+    python3 /root/scripts/graph2api.py "/root/apps/ComfyUI/user/default/workflows/KreaEdit.json" \
+        --prefix mi_prueba --seed 123
+
+Sirve para verificar que un workflow funciona sin abrir el navegador. Ojo: los
+nodos con combo dinámico (ResizeImageMaskNode) necesitan la tabla OVERRIDES.
+
+## Modelos Krea-2 (sin Civitai)
+
+- `krea2_turbo_fp8_scaled.safetensors` (13 GB, Comfy-Org/Krea-2, público): turbo,
+  8 pasos, cfg 1.0, sampler er_sde/beta. Es el que usan los workflows del kit.
+- LoRAs de edición: `krea2_identity_edit_v2`, `krea2_general_edit_v2`
+  (conradlocke/krea2-identity-edit, públicos).
+- bigLove krealife1 (24 GB) sale del repo privado y necesita HF_TOKEN.
+- `/root/compartir/adaptar_workflows.py <workflows> <models>` reapunta los
+  workflows al modelo instalado y hace bypass de LoRAs ausentes. NO sustituye
+  modelos que no sean de la familia Krea2 (p. ej. MiniMax H3 de vídeo).

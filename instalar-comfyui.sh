@@ -188,25 +188,42 @@ descargar "$HF/conradlocke/krea2-identity-edit/resolve/main/krea2_general_edit_v
 
 if [ "$SKIP_CIVITAI" = "1" ]; then
     warn "SKIP_CIVITAI=1 -> no bajo checkpoint ni LoRA de Civitai (modo prueba)."
+    # Sin Civitai no hay bigLove; usamos Krea-2 Turbo fp8 oficial (HF publico, sin
+    # token). Es el modelo con el que quedan apuntados los workflows mas abajo.
+    log "Bajando Krea-2 Turbo fp8 oficial desde HF (~13 GB)..."
+    descargar "$HF/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors" \
+        "$MODELS/diffusion_models/krea2_turbo_fp8_scaled.safetensors" 0 "" \
+        || warn "No pude bajar krea2_turbo_fp8_scaled.safetensors; los workflows quedaran sin modelo."
 else
     if [ -z "$CIVITAI_API_KEY" ]; then
-        if read -rsp "Pega tu API key de Civitai (se usa solo para bajar el modelo): " CIVITAI_API_KEY </dev/tty; then
+        printf '%s\n' "API key de Civitai para el checkpoint bigLove (25,6 GB)." \
+            "Dejala VACIA y pulsa Enter para usar el modelo Turbo publico" \
+            "(Krea-2 Turbo fp8, 13 GB, descarga de HF sin cuenta)."
+        if read -rsp "API key de Civitai [Enter = sin key]: " CIVITAI_API_KEY </dev/tty; then
             echo
         else
-            die "Falta CIVITAI_API_KEY. Crea una en https://civitai.com/user/account (API Keys)
-     y vuelve a ejecutar:  CIVITAI_API_KEY=xxx bash instalar-comfyui.sh"
+            CIVITAI_API_KEY=""
         fi
     fi
-    [ -n "$CIVITAI_API_KEY" ] || die "CIVITAI_API_KEY vacía."
-    AUTH="Authorization: Bearer $CIVITAI_API_KEY"
-    log "Descargando checkpoint bigLove KreaLife 1 (~25.6 GB) desde Civitai..."
-    # 3153561 / fileId 3034867 = bigLove_krealife1.safetensors
-    CIV_URL="https://civitai.com/api/download/models/3153561?fileId=3034867&token=$CIVITAI_API_KEY"
-    descargar "$CIV_URL" "$MODELS/diffusion_models/bigLove_krealife1.safetensors" "$BIGLOVE_SIZE" "$AUTH" \
-        || die "No pude bajar bigLove de Civitai (¿key caducada o modelo retirado?)."
-    log "Descargando LoRA smartphone slider (Civitai)..."
-    descargar "https://civitai.com/api/download/models/3151907?token=$CIVITAI_API_KEY" \
-        "$MODELS/loras/krea-smartphone-photo-slider.safetensors" 0 "$AUTH" || warn "LoRA smartphone falló; el workflow funcionará sin él."
+    # Sin key -> camino publico, sin cuentas de ningun tipo.
+    [ -n "$CIVITAI_API_KEY" ] || SKIP_CIVITAI=1
+    if [ "$SKIP_CIVITAI" = "1" ]; then
+        warn "Sin key de Civitai: instalo Krea-2 Turbo fp8 (publico, 13 GB)."
+        log "Bajando Krea-2 Turbo fp8 oficial desde HF..."
+        descargar "$HF/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors" \
+            "$MODELS/diffusion_models/krea2_turbo_fp8_scaled.safetensors" 0 "" \
+            || warn "No pude bajar krea2_turbo_fp8_scaled.safetensors; los workflows quedaran sin modelo."
+    else
+        AUTH="Authorization: Bearer $CIVITAI_API_KEY"
+        log "Descargando checkpoint bigLove KreaLife 1 (~25.6 GB) desde Civitai..."
+        # 3153561 / fileId 3034867 = bigLove_krealife1.safetensors
+        CIV_URL="https://civitai.com/api/download/models/3153561?fileId=3034867&token=$CIVITAI_API_KEY"
+        descargar "$CIV_URL" "$MODELS/diffusion_models/bigLove_krealife1.safetensors" "$BIGLOVE_SIZE" "$AUTH" \
+            || die "No pude bajar bigLove de Civitai (¿key caducada o modelo retirado?)."
+        log "Descargando LoRA smartphone slider (Civitai)..."
+        descargar "https://civitai.com/api/download/models/3151907?token=$CIVITAI_API_KEY" \
+            "$MODELS/loras/krea-smartphone-photo-slider.safetensors" 0 "$AUTH" || warn "LoRA smartphone falló; el workflow funcionará sin él."
+    fi
 fi
 
 # --- 5. Workflows ------------------------------------------------------------
@@ -222,11 +239,24 @@ if curl -fsSL "$BASE_URL/workflows/ejemplo.png" -o "$COMFY/input/ejemplo.png"; t
     echo "  ejemplo.png (imagen de entrada para KreaEdit)"
 fi
 
+# Herramientas de mantenimiento (se bajan del kit: el script puede venir por curl|bash)
+mkdir -p /root/scripts
+for f in adaptar_workflows.py graph2api.py comfyui_up.sh; do
+    curl -fsSL "$BASE_URL/$f" -o "/root/scripts/$f" && chmod +x "/root/scripts/$f" \
+        || warn "No pude descargar $f"
+done
+
+# Reapuntar los workflows a lo que realmente se instalo (bigLove o Krea-2 Turbo)
+# y desactivar LoRAs ausentes: si no, al arrastrarlos al canvas fallan.
+if [ -f /root/scripts/adaptar_workflows.py ]; then
+    python3 /root/scripts/adaptar_workflows.py "$WORKFLOWS" "$MODELS" || warn "No pude adaptar los workflows."
+fi
+
 # --- 6. Arrancar y verificar -------------------------------------------------
 if ! curl -s --max-time 3 http://localhost:8188/system_stats >/dev/null; then
     log "Arrancando ComfyUI en :8188..."
     cd "$COMFY"
-    nohup "$COMFY/venv/bin/python" main.py --listen 0.0.0.0 --port 8188 > /root/logs_comfyui.log 2>&1 &
+    setsid nohup "$COMFY/venv/bin/python" main.py --listen 0.0.0.0 --port 8188 > /root/logs_comfyui.log 2>&1 &
     for i in $(seq 1 60); do
         curl -s --max-time 2 http://localhost:8188/system_stats >/dev/null && break
         sleep 2

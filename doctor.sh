@@ -52,7 +52,7 @@ else
         if [ "$FIX" = "1" ]; then
             echo "      -> arrancando Ollama..."
             OLLAMA_MODELS=/root/apps/ollama-models OLLAMA_HOST=0.0.0.0:11434 \
-                nohup ollama serve > /root/logs_ollama.log 2>&1 &
+                setsid nohup ollama serve > /root/logs_ollama.log 2>&1 &
             for i in $(seq 1 30); do curl -s --max-time 2 http://localhost:11434/api/version >/dev/null && break; sleep 1; done
         fi
     fi
@@ -82,7 +82,7 @@ elif [ -x /root/apps/open-webui-venv/bin/open-webui ]; then
         cd /root/apps
         HF_HOME=/root/.cache/huggingface OLLAMA_BASE_URL=http://localhost:11434 \
         WEBUI_AUTH=true DATA_DIR=/root/apps/open-webui-data \
-            nohup /root/apps/open-webui-venv/bin/open-webui serve --port 8080 \
+            setsid nohup /root/apps/open-webui-venv/bin/open-webui serve --port 8080 \
             >> /root/logs_openwebui.log 2>&1 &
         for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://localhost:8080/ 2>/dev/null || echo 000)
@@ -105,7 +105,7 @@ elif [ -x /root/apps/ComfyUI/venv/bin/python ] && [ -f /root/apps/ComfyUI/main.p
     if [ "$FIX" = "1" ]; then
         echo "      -> arrancando ComfyUI..."
         cd /root/apps/ComfyUI
-        nohup ./venv/bin/python main.py --listen 0.0.0.0 --port 8188 > /root/logs_comfyui.log 2>&1 &
+        setsid nohup ./venv/bin/python main.py --listen 0.0.0.0 --port 8188 > /root/logs_comfyui.log 2>&1 &
         for i in $(seq 1 60); do
             curl -s --max-time 2 http://localhost:8188/system_stats >/dev/null && break; sleep 2
         done
