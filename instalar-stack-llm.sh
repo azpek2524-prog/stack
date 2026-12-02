@@ -76,6 +76,7 @@ if ! curl -s --max-time 2 http://localhost:11434/api/version >/dev/null; then
     log "Arrancando Ollama en 0.0.0.0:11434..."
     OLLAMA_MODELS=/root/apps/ollama-models OLLAMA_HOST=0.0.0.0:11434 \
         setsid nohup ollama serve > /root/logs_ollama.log 2>&1 &
+        disown 2>/dev/null || true
     for i in $(seq 1 30); do
         curl -s --max-time 2 http://localhost:11434/api/version >/dev/null && break
         sleep 1
@@ -89,7 +90,7 @@ log "Ollama OK: $(curl -s http://localhost:11434/api/version)"
 descargar_por_rangos() {
     # $1=URL $2=destino $3=n_partes
     local url="$1" out="$2" n="${3:-16}"
-    local total ch parts i s e exp got
+    local total ch parts i s e exp got pids=()
     total=$(curl -fsIL "$url" 2>/dev/null | grep -i '^content-length' | tail -1 | tr -d '\r' | awk '{print $2}')
     [ -n "$total" ] || return 1
     [ "$total" -gt 1000000 ] || return 1
@@ -100,9 +101,9 @@ descargar_por_rangos() {
         ( for a in 1 2 3 4 5 6; do
             curl -fsL --retry 3 -r "${s}-${e}" "$url" -o "$parts/p$i" && break
             sleep 2
-          done ) &
+          done ) & pids+=($!)
     done
-    wait
+    wait "${pids[@]}"
     for i in $(seq 0 $((n-1))); do
         s=$((i*ch)); e=$((s+ch-1)); [ "$e" -ge "$total" ] && e=$((total-1))
         exp=$((e-s+1)); got=$(stat -c%s "$parts/p$i" 2>/dev/null || echo 0)
@@ -168,6 +169,7 @@ if ! curl -s --max-time 3 http://localhost:8080/ >/dev/null; then
     WEBUI_AUTH=true DATA_DIR=/root/apps/open-webui-data \
         setsid nohup /root/apps/open-webui-venv/bin/open-webui serve --port 8080 \
         > /root/logs_openwebui.log 2>&1 &
+        disown 2>/dev/null || true
 fi
 
 # Búsqueda web: la configuración vive en la base de datos de Open WebUI.
@@ -197,6 +199,7 @@ PY
         WEBUI_AUTH=true DATA_DIR=/root/apps/open-webui-data \
             setsid nohup /root/apps/open-webui-venv/bin/open-webui serve --port 8080 \
             >> /root/logs_openwebui.log 2>&1 &
+            disown 2>/dev/null || true
     fi
 fi
 
