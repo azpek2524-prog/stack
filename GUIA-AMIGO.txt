@@ -1,34 +1,39 @@
 ================================================================================
- GUIA COMPLETA — CHAT CON IA + GENERADOR DE IMÁGENES NSFW EN RUNPOD
+ GUIA COMPLETA — CHAT CON IA + GENERADOR DE IMAGENES NSFW EN RUNPOD
  (para alguien que empieza de cero)
 ================================================================================
 
-Esta guía te lleva de "no tengo cuenta" a "estoy chateando con una IA privada y
-generando imágenes con ComfyUI". No hace falta saber Linux ni programar: solo
+Esta guia te lleva de "no tengo cuenta" a "estoy chateando con una IA privada y
+generando imagenes con ComfyUI". No hace falta saber Linux ni programar: solo
 copiar y pegar un comando.
 
-Tiempo total: 25-40 minutos (casi todo es esperar descargas: 29 GB del LLM +
-26 GB del modelo de imágenes).
-Coste: la GPU cuesta ~0,44 $/hora mientras el pod está encendido. Si lo apagas,
-dejas de pagar la GPU (el disco se cobra aparte, unos céntimos/hora).
+Tiempo total: 25-40 minutos (casi todo es esperar descargas: 29 GB del chat +
+13 GB del modelo de imagenes).
+
+Coste: la GPU cuesta ~0,44 $/hora mientras el pod esta encendido. Si lo apagas,
+dejas de pagar la GPU (el disco se cobra aparte, unos centimos/hora).
+
+IMPORTANTE: NO necesitas ninguna clave ni cuenta de nadie. Ni de Hugging Face,
+ni de OpenRouter, ni mia. Solo cuenta de RunPod. La clave de Civitai es
+OPCIONAL (ver paso 2).
 
 
 --------------------------------------------------------------------------------
- 1. QUÉ VAS A MONTAR (y para qué sirve cada pieza)
+ 1. QUE VAS A MONTAR (y para que sirve cada pieza)
 --------------------------------------------------------------------------------
 
 RUNPOD
   Web donde alquilas un ordenador con GPU por horas. No es tu PC: es una
-  máquina en un centro de datos que enciendes y apagas. Lo que instales vive
-  dentro de esa máquina ("pod").
+  maquina en un centro de datos que enciendes y apagas. Lo que instales vive
+  dentro de esa maquina ("pod").
 
 POD
-  La máquina alquilada: GPU, disco ("container disk") y Linux. Pagas por hora
-  mientras está encendida.
+  La maquina alquilada: GPU, disco ("container disk") y Linux. Pagas por hora
+  mientras esta encendida.
 
 GPU (A40 48 GB)
-  La tarjeta gráfica. "48 GB" es la VRAM: cuánta memoria tienen los modelos.
-  Con 48 GB caben el LLM (31 GB) o el modelo de imágenes (26 GB), pero NO los
+  La tarjeta grafica. "48 GB" es la VRAM: cuanta memoria tienen los modelos.
+  Con 48 GB caben el LLM (29 GB) o el modelo de imagenes (13 GB), pero NO los
   dos a la vez. Se usan por turnos.
 
 OLLAMA
@@ -36,54 +41,71 @@ OLLAMA
   11434 (no expuesto a internet). No lo usas directamente.
 
 MODELO DE CHAT (Qwen3.8 27B "abliterated", Q8_0)
-  El cerebro del chat. "Q8_0" es la calidad de compresión (29 GB). "27B" son
-  27.000 millones de parámetros. "Abliterated" = sin filtros de contenido:
+  El cerebro del chat. "Q8_0" es la calidad de compresion (29 GB). "27B" son
+  27.000 millones de parametros. "Abliterated" = sin filtros de contenido:
   la responsabilidad de lo que pidas es tuya.
 
 OPEN WEBUI
   Interfaz de chat, como ChatGPT pero privada. Se abre en el puerto 8080.
 
 COMFYUI
-  Interfaz de generación de imágenes por nodos. Se abre en el puerto 8188.
-  Aquí cargas un "workflow" (plantilla) y generas o editas imágenes.
+  Interfaz de generacion de imagenes por nodos. Se abre en el puerto 8188.
+  Aqui cargas un "workflow" (plantilla) y generas o editas imagenes.
 
-MODELO DE IMÁGENES (bigLove KreaLife 1, Krea 2)
-  Checkpoint de difusión de ~25,6 GB. Genera las imágenes. Se descarga de
-  Civitai y necesita una API key gratuita de Civitai (solo para la descarga).
+MODELO DE IMAGENES (Krea 2 Turbo fp8, 13 GB)
+  El motor de difusion que dibuja. Es la version "turbo" oficial de Krea 2:
+  solo 8 pasos, rapida, y se descarga de Hugging Face SIN cuenta ni clave.
+  Opcionalmente puedes instalar bigLove KreaLife 1 (25,6 GB, Civitai): mas
+  fotografico, pero necesita una API key gratuita de Civitai.
 
 TEXT ENCODER + VAE (qwen3vl 4B + qwen_image)
   Piezas que traducen tu texto a lo que entiende el modelo y convierten los
-  datos internos en imagen. Se descargan de Hugging Face (público, sin cuenta).
+  datos internos en imagen. Se descargan de Hugging Face (publico, sin cuenta).
+
+LoRAs (opcional)
+  Pequeños parches que cambian el estilo. El instalador baja dos de edicion
+  (identity_edit y general_edit) y, si das clave de Civitai, uno de "foto de
+  movil". Los LoRAs que falten NO rompen nada: se desactivan solos.
 
 HERMES AGENT
   Asistente por terminal que puede ejecutar comandos, revisar el setup,
-  arreglar servicios caídos y responder tus dudas. Se abre escribiendo:
+  arreglar servicios caidos y responder tus dudas. Se abre escribiendo:
       hermes
-  No es obligatorio para generar imágenes, pero es tu "técnico de guardia".
+  No es obligatorio para generar imagenes, pero es tu "tecnico de guardia".
+  Por defecto piensa con el modelo LOCAL del pod (gratis, sin claves). Si
+  quieres que use un modelo de la nube tipo DeepSeek para preguntas tecnicas,
+  necesitas tu cuenta y API key de OpenRouter: seccion 11.
 
-BÚSQUEDA WEB (ddgs / DuckDuckGo)
-  Permite que el chat consulte internet. Hay que activar el globo 🌐 en la
-  conversación de Open WebUI.
-
-CIVITAI
-  Web de modelos de imagen (NSFW incluida). Solo se usa para descargar el
-  checkpoint y un LoRA. Necesitas una cuenta gratuita y una API key.
+BUSQUEDA WEB (ddgs / DuckDuckGo)
+  Permite que el chat consulte internet. Hay que activar el globo en la
+  conversacion de Open WebUI.
 
 
 --------------------------------------------------------------------------------
  2. ANTES DE EMPEZAR: CUENTAS Y SALDO
 --------------------------------------------------------------------------------
 
-1. Cuenta en https://www.runpod.io (Google o email).
-2. Añade saldo en "Billing" (con 10 $ tienes varias horas). Activa alertas o
-   límites de gasto: dejar el pod encendido toda la noche son ~10 $.
-3. Cuenta en https://civitai.com (gratis).
-4. API key de Civitai:
-   - Entra en civitai.com -> tu avatar -> "Account settings".
-   - Busca "API Keys" -> "Add API key" -> ponle un nombre -> copia la clave.
-   - Guárdala: la pedirá el instalador. No la compartas.
-5. No necesitas cuenta de Hugging Face ni tokens para el LLM. El instalador
-   solo usa repos públicos de HF.
+OBLIGATORIO:
+  1. Cuenta en https://www.runpod.io (Google o email).
+  2. Saldo en "Billing" (con 10 $ tienes varias horas). Activa alertas o
+     limites de gasto: dejar el pod encendido toda la noche son ~10 $.
+
+OPCIONAL (solo si quieres el modelo fotografico bigLove):
+  3. Cuenta gratis en https://civitai.com
+  4. API key de Civitai: avatar -> "Account settings" -> "API Keys" ->
+     "Add API key" -> copia la clave.
+     Se usa SOLO para descargar el checkpoint; no se guarda en el pod.
+     Si dejas la clave vacia, el instalador pone Krea 2 Turbo (13 GB) y a
+     correr. Es la opcion recomendada para empezar.
+
+NO NECESITAS (para arrancar):
+  - Cuenta de Hugging Face: todo lo que se descarga de HF es publico.
+  - Clave de OpenRouter: Hermes usa el modelo que corre en tu propio pod.
+  - Ningun token mio ni acceso a mis repos.
+
+OPCIONAL, si quieres que Hermes use un modelo de la nube (DeepSeek, Claude...)
+para preguntas tecnicas: cuenta en OpenRouter + tu API key, con tu propio saldo.
+Se explica en la seccion 11.
 
 
 --------------------------------------------------------------------------------
@@ -95,7 +117,7 @@ En RunPod, pulsa "Deploy" (o "Pods" -> "Deploy") y configura EXACTAMENTE esto:
   GPU
     Modelo: NVIDIA RTX A40 (48 GB).
     Equivalentes: RTX A6000 (48 GB) o L40S (48 GB).
-    NO elijas 24 GB (RTX 4090/3090): no caben los modelos.
+    NO elijas 24 GB (RTX 4090/3090): no cabe el modelo de chat.
 
   Template / Imagen
     Plantilla "PyTorch" con Ubuntu 22.04 y CUDA 12.x, por ejemplo:
@@ -103,25 +125,25 @@ En RunPod, pulsa "Deploy" (o "Pods" -> "Deploy") y configura EXACTAMENTE esto:
     Vale cualquier imagen 2.4 o superior.
 
   Container disk
-    150 GB. El stack completo ocupa ~105 GB y necesita espacio temporal.
-    Con 120 GB puede quedar muy justo; con 100 GB o menos fallará.
+    150 GB (recomendado). El stack ocupa ~60-70 GB y necesita espacio temporal
+    para descargas. Con 100 GB va justo pero entra; con 80 GB o menos fallara.
 
   Volume (volumen persistente)
-    No hace falta. Déjalo vacío / 0 GB.
-    OJO: un volumen se cobra aunque el pod esté apagado.
+    No hace falta. Dejalo vacio / 0 GB.
+    OJO: un volumen se cobra aunque el pod este apagado.
 
   Puertos HTTP a exponer
     Escribe: 8080,8188
-    8080 = chat (Open WebUI). 8188 = imágenes (ComfyUI).
-    RunPod NO permite abrir puertos después de crear el pod: si te olvidas,
-    tendrás que recrearlo.
+    8080 = chat (Open WebUI). 8188 = imagenes (ComfyUI).
+    RunPod NO permite abrir puertos despues de crear el pod: si te olvidas,
+    tendras que recrearlo.
 
   Variables de entorno
-    Ninguna. El instalador pide la API key de Civitai por terminal si hace
-    falta (no se guarda en el disco).
+    Ninguna. Si quieres evitar que te pregunte por la clave de Civitai, puedes
+    poner CIVITAI_API_KEY=aqui_tu_key (queda guardada en RunPod).
 
   Precio
-    Verás el coste por hora antes de desplegar (A40 ~0,44 $/h).
+    Veras el coste por hora antes de desplegar (A40 ~0,44 $/h).
     Pulsa "Deploy On-Demand" y espera a "Running" (1-2 minutos).
 
 
@@ -138,29 +160,33 @@ a pegar un comando.
  5. EJECUTAR EL INSTALADOR (copiar y pegar)
 --------------------------------------------------------------------------------
 
-Copia esta línea COMPLETA y pégala en el terminal, luego Enter:
+Copia esta linea COMPLETA y pegala en el terminal, luego Enter:
 
   curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash
 
-Qué hará, en orden:
+Que hara, en orden:
   1. Instala Ollama y descarga el LLM Qwen3.8 Q8_0 (29 GB).
   2. Instala Open WebUI (chat) y lo arranca en :8080.
-  3. Instala Hermes + documentación + el "doctor" de reparación.
+  3. Instala Hermes + documentacion + el "doctor" de reparacion.
   4. Instala ComfyUI + torch + nodos personalizados.
-  5. Te pedirá la API key de Civitai (no se muestra al pegarla) y descargará:
-       - bigLove KreaLife 1 (~25,6 GB)
-       - text encoder + VAE (HF público, ~5,5 GB)
-       - LoRA smartphone + upscaler (opcionales)
-  6. Copia los workflows de imagen y arranca ComfyUI en :8188.
+  5. Descarga de Hugging Face (publico, sin cuenta):
+       - Krea 2 Turbo fp8 (13 GB)  <-- o bigLove 25,6 GB si das clave Civitai
+       - text encoder + VAE (~5,5 GB)
+       - LoRAs de edicion
+  6. Copia los workflows de imagen, los ajusta al modelo instalado y arranca
+     ComfyUI en :8188.
   7. Verifica todo y te muestra las URLs.
 
-Durante la instalación verás mensajes "[instalador ...]" y "[comfy ...]".
-NO cierres la pestaña. Si se corta la conexión, el proceso puede continuar;
-vuelve a entrar y mira:
+Si te pregunta "API key de Civitai [Enter = sin key]": pulsa Enter y listo.
+
+Durante la instalacion veras mensajes "[instalador ...]" y "[comfy ...]".
+Puedes cerrar la pestaña del navegador sin miedo: los servicios se lanzan
+desacoplados del terminal y siguen vivos. Si quieres ver como va:
+
   tail -30 /root/logs_instalacion.txt
 
-Si algo falla, el instalador dice "ERROR: ...". Copia ese mensaje y pásaselo a
-Hermes o a quien te compartió esto. Logs:
+Si algo falla, el instalador dice "ERROR: ...". Copia ese mensaje y pasaselo a
+Hermes o a quien te compartio esto. Logs:
   /root/logs_instalacion.txt
   /root/logs_ollama.log
   /root/logs_openwebui.log
@@ -171,171 +197,492 @@ Hermes o a quien te compartió esto. Logs:
  6. ENTRAR AL CHAT
 --------------------------------------------------------------------------------
 
-Al final verás algo como:
+Al final veras algo como:
 
   https://<ID-DEL-POD>-8080.proxy.runpod.net/    (chat)
-  https://<ID-DEL-POD>-8188.proxy.runpod.net/    (imágenes)
+  https://<ID-DEL-POD>-8188.proxy.runpod.net/    (imagenes)
 
-Abre la de 8080. La primera vez te pedirá crear una cuenta:
-  - Es una cuenta LOCAL de tu Open WebUI (no se envía a ningún sitio).
+Abre la de 8080. La primera vez te pedira crear una cuenta:
+  - Es una cuenta LOCAL de tu Open WebUI (no se envia a ningun sitio).
   - El PRIMER usuario que se registre queda como ADMINISTRADOR.
-  - Regístrate TÚ inmediatamente: la URL es accesible desde internet y
-    cualquiera que la encuentre antes podría registrarse como admin.
-  - Email inventado tipo tu@local.test y una contraseña que recuerdes.
+  - Registrate TU inmediatamente: la URL es accesible desde internet y
+    cualquiera que la encuentre antes podria registrarse como admin.
+  - Email inventado tipo tu@local.test y una contrasena que recuerdes.
 
 Dentro del chat:
   1. Arriba elige el modelo:
        qwen3.8-27b-uncensored  -> mejor calidad (recomendado)
-       qwen3-fast              -> más rápido, contexto más corto
-  2. Escribe y envía.
-  3. Para internet, activa el globo 🌐 / "Web Search".
+       qwen3-fast              -> mas rapido, contexto mas corto
+  2. Escribe y envia.
+  3. Para internet, activa el globo / "Web Search".
   La primera respuesta tarda 20-60 s porque el modelo se carga en la GPU.
 
 
 --------------------------------------------------------------------------------
- 7. GENERAR IMÁGENES (ComfyUI)
+ 7. GENERAR IMAGENES (ComfyUI)
 --------------------------------------------------------------------------------
 
 Abre https://<ID-DEL-POD>-8188.proxy.runpod.net/
 
-  1. Si no hay workflow abierto, arrastra desde el panel izquierdo:
-       krea2_biglove_t2i.json  (texto -> imagen)
-  2. En el nodo [7] "Prompt positivo" pega tu prompt EN INGLÉS.
-     En el nodo [8] está el negativo recomendado.
-  3. Ajusta la resolución en [9]: 832x1216 retrato, 1216x832 horizontal.
-  4. Pulsa "Queue". La primera vez tarda 1-3 min (carga 26 GB en VRAM).
+  1. Si no hay workflow abierto, arrastra uno desde el panel izquierdo:
+       krea2_biglove_t2i.json          (texto -> imagen)
+       KreaEdit.json                   (editar una foto)
+       krea2_biglove_upscale_fd.json   (subir resolucion + caras)
+     El nombre dice "biglove" por historia, pero funcionan igual con Turbo.
+  2. En el nodo [7] "Prompt positivo" pega tu prompt EN INGLES.
+     En el nodo [8] esta el negativo recomendado.
+  3. Ajusta la resolucion en [9]: 832x1216 retrato, 1216x832 horizontal.
+  4. Pulsa "Queue". La primera vez tarda 30-90 s (carga el modelo en VRAM).
   5. La imagen aparece en el nodo SaveImage y en:
        /root/apps/ComfyUI/output/
 
+Con Turbo lo normal es: 8 pasos, cfg 1.0, sampler er_sde, scheduler beta.
+NO cambies esos valores: el modelo esta entrenado asi.
+
 Para editar una foto:
   1. Abre KreaEdit.json.
-  2. Sube tu foto al nodo [93] LoadImage (arrástrala o cópiala a
-     /root/apps/ComfyUI/input/).
-  3. En [84] escribe qué quieres cambiar, en inglés.
-  4. Queue.
+  2. Sube tu foto al nodo LoadImage (arrastrala o copiala a
+     /root/apps/ComfyUI/input/). Hay un ejemplo.png ya puesto.
+  3. En el nodo de prompt escribe que quieres cambiar, en ingles.
+  4. Queue. Mantiene la cara y la pose; cambia lo que le pidas.
 
-Explicación nodo a nodo:
+Nodos en gris / con un marco morado: son LoRAs que no estan instalados y
+quedan desactivados (bypass). Es normal y no rompe la generacion.
+
+Explicacion nodo a nodo:
   https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/NODOS-COMFY.md
-  (también está en el pod: /root/docs/NODOS-COMFY.md)
+  (tambien esta en el pod: /root/docs/NODOS-COMFY.md)
+Version para principiantes, con "que es cada modelo y para que sirve":
+  seccion 8 de esta guia.
 
-IMPORTANTE — LLM y ComfyUI no caben juntos en 48 GB:
-  Antes de generar imágenes:
+IMPORTANTE — el chat y ComfyUI no caben juntos en 48 GB:
+  Antes de generar imagenes:
       ollama stop qwen3.8-27b-uncensored
   Antes de volver al chat, libera ComfyUI:
-      menú de ComfyUI -> "Free model and node cache"
-  o:
       curl -X POST http://localhost:8188/free -H 'Content-Type: application/json' \
         -d '{"unload_models":true,"free_memory":true}'
 
-Flujo completo LLM + ComfyUI (prompt -> imagen -> volver al chat):
+Flujo completo (prompt -> imagen -> volver al chat):
   https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/USO-LLM-COMFY.md
   (en el pod: /root/docs/USO-LLM-COMFY.md)
 
+Probar un workflow sin abrir el navegador:
+      python3 /root/scripts/graph2api.py \
+        "/root/apps/ComfyUI/user/default/workflows/krea2_biglove_t2i.json" \
+        --prefix prueba --seed 42
+  Te dice si el workflow funciona y guarda la imagen en output/.
+
 
 --------------------------------------------------------------------------------
- 8. PEDIRLE AYUDA A HERMES (tu técnico)
+ 8. QUE ES CADA MODELO Y CADA NODO (el mapa del taller)
+--------------------------------------------------------------------------------
+
+No hace falta memorizar esto. Sirve para que, cuando algo falle o quieras
+cambiar algo, sepas QUE pieza tocar. Un workflow de ComfyUI es como una cadena
+de montaje: cada caja (nodo) hace una cosa y le pasa el resultado a la
+siguiente. Los cables son los datos.
+
+--- LOS TRES "PESOS" QUE HACEN LA IMAGEN --------------------------------
+
+1) MODELO DE DIFUSION  (nodo UNETLoader / "Load Diffusion Model")
+   Es el artista. Sabe dibujar porque ha visto millones de imagenes.
+   En tu kit hay dos posibles:
+     krea2_turbo_fp8_scaled.safetensors  -> Krea 2 en version Turbo y
+        comprimida "fp8" (8 bits en vez de 16: ocupa la mitad, calidad casi
+        identica). Es rapida: 8 pasos. La que se instala por defecto.
+     bigLove_krealife1.safetensors       -> un "fine-tune" de Krea 2 entrenado
+        con fotos reales. Mejor piel y luz, mas fotografico. Pesa el doble
+        (25,6 GB) y necesita ~20 pasos, o sea: mas lento.
+   Solo puede haber UNO cargado a la vez en este nodo.
+
+2) TEXT ENCODER  (nodo CLIPLoader)
+   Es el traductor. Convierte tu frase en ingles en numeros que el artista
+   entiende. Si el traductor no es el de la familia del modelo, la imagen sale
+   rara o directamente falla. En el kit: qwen3vl_4b_fp8_scaled.safetensors.
+   Aqui se elige tambien el tipo ("krea2" / "qwen_image").
+
+3) VAE  (nodo VAELoader)
+   Es el revelador de fotos: pasa los numeros internos a pixeles (y al reves,
+   cuando editas una foto). Si el VAE no es el correcto, salen colores lavados,
+   grises o negros. En el kit: qwen_image_vae.safetensors.
+
+--- EL MOTOR -----------------------------------------------------------
+
+4) KSampler  (o KSamplerAdvanced)
+   Es el que trabaja de verdad. Empieza con ruido y lo va limpiando poco a poco
+   hasta que aparece la imagen. Sus ajustes:
+     steps      cuantos pasos de limpieza. Turbo = 8-10. bigLove = 18-25.
+     cfg        cuanto obedece tu texto. Turbo = 1.0 (no tocar). bigLove 4-6.
+     sampler    el algoritmo. er_sde (el del kit). euler tambien vale.
+     scheduler  como reparte los pasos. beta (el del kit).
+     denoise    1.0 = imagen nueva. Menos de 1 = "retoca" la que entra.
+     seed       la semilla del azar. Misma seed + mismo prompt = misma imagen.
+     control_after_generate  fixed (repite) o randomize (cambia cada vez).
+   Regla: con Turbo NO cambies cfg, sampler ni scheduler.
+
+5) EmptySD3LatentImage  (o EmptyLatentImage)
+   El lienzo en blanco: ancho, alto y cantidad (batch_size).
+   Resoluciones que funcionan bien con Krea 2: 832x1216 (retrato),
+   1216x832 (horizontal), 1024x1024 (cuadrado). Siempre multiplos de 16.
+   batch_size = cuantas imagenes de golpe. Subirlo dispara la VRAM: en 48 GB
+   dejalos en 1.
+
+6) CLIPTextEncode (positivo y negativo)
+   El prompt, en dos versiones:
+     positivo -> lo que QUIERES (nodo 7 en tus workflows)
+     negativo -> lo que NO quieres (nodo 8). Ya viene relleno; quitarlo empeora
+                 la calidad. En ingles siempre: el text encoder es ingles.
+
+7) SaveImage
+   Guarda el PNG en /root/apps/ComfyUI/output/ con el prefijo que le digas.
+   LoadImage es lo contrario: sube una foto de /root/apps/ComfyUI/input/.
+
+--- LOS PARCHES (LoRAs) -------------------------------------------------
+
+8) LoraLoader / LoraLoaderModelOnly
+   Un LoRA es un parche pequeno (100-300 MB) que le ensena al modelo un
+   estilo, una cara, una ropa o una tecnica concreta sin cambiar el modelo
+   entero. Se conecta entre el modelo y el KSampler:
+     LoraLoaderModelOnly -> solo afecta al dibujo (mas ligero)
+     LoraLoader         -> afecta al dibujo Y al traductor de texto
+   strength_model / strength_clip: fuerza. 1.0 = tal cual lo disenaron,
+   0.6-0.8 = mas sutil. Por encima de 1.0 suele quemar la imagen.
+   En tus workflows veras nodos en GRIS con marco morado: eso es "bypass",
+   un LoRA que no esta instalado. Esta desactivado a proposito para que el
+   workflow funcione igual.
+
+--- LOS NODOS DE EDICION (KreaEdit.json) --------------------------------
+
+9) Krea2EditModelPatch
+   Convierte al artista normal en "artista de retoque": le ensena a recibir
+   una foto + una instruccion ("ponle un vestido rojo") en vez de empezar de
+   cero. Va despues del modelo y antes del KSampler.
+
+10) Krea2EditGroundedEncode
+   Mete tu foto (por el VAE) y tu instruccion (por el text encoder) en el
+   formato que el modelo de edicion espera. Aqui va el prompt de lo que
+   quieres CAMBIAR, en ingles.
+
+11) ResizeImageMaskNode / ResolutionSelector
+   Calculan a que tamano trabajar y ajustan la foto para que sus dimensiones
+   casen con el lienzo (si no, sale estirado o con bordes negros).
+   ResolutionSelector deja elegir por megapixeles (1.0 MP = 1024x1024).
+
+--- LOS NODOS DE UPSCALE (krea2_biglove_upscale_fd.json) ----------------
+
+12) UpscaleModelLoader + ImageUpscaleWithModel
+   Suben la resolucion x4 con un modelo tipo ESRGAN. No inventa: rellena
+   pixeles de forma inteligente. Resultado: la misma imagen, mas nitida.
+
+13) UltralyticsDetectorProvider + FaceDetailer
+   El detector encuentra las caras; FaceDetailer recorta cada cara y la vuelve
+   a generar a mayor resolucion usando el mismo modelo. Es lo que arregla
+   caras pequenas y torcidas en imagenes grandes. Consume bastante VRAM.
+
+--- QUE TOCAR SEGUN LO QUE QUIERAS -------------------------------------
+
+  Quiero otra imagen        -> cambiar la seed (o prompt)
+  Quiero mas calidad        -> subir steps 8->12 (Turbo), o cambiar a bigLove
+  Quiero otro estilo        -> anadir un LoRA (seccion 9)
+  Quiero mas/menos grande   -> ResolutionSelector o el Empty latent
+  Me sale borroso           -> subir steps, revisar VAE, o usar el workflow
+                               de upscale + FaceDetailer
+  Nodo en rojo              -> falta el archivo de modelo. Mira el nombre en el
+                               desplegable y buscalo en models/
+  Nodo en gris (morado)     -> LoRA en bypass: no instalado. Normal.
+  No obedece al prompt      -> subir cfg un poco (solo bigLove) o poner el
+                               sujeto al principio del prompt positivo
+
+
+--------------------------------------------------------------------------------
+ 9. BUSCAR MODELOS NUEVOS EN CIVITAI (y meterlos en ComfyUI)
+--------------------------------------------------------------------------------
+
+Civitai (https://civitai.com) es una web comunitaria donde la gente publica
+modelos, LoRAs y estilos. Es gratis; solo necesitas cuenta si quieres
+descargar cosas marcadas para adultos o muy grandes.
+
+PASO 1 — ENCONTRAR ALGO COMPATIBLE
+  Lo mas importante es la etiqueta "Base model":
+    Krea 2 / Qwen-Image  -> COMPATIBLE con tu setup
+    SDXL, SD 1.5, Flux, Pony, Illustrious -> NO vale (otra arquitectura,
+        daria error de nodo o imagenes rotas)
+  Filtra en la barra lateral: "Base model" -> Krea 2. Y en "Model type":
+    Checkpoint        -> el modelo completo (25 GB+). Va en models/checkpoints/
+    Diffusion model   -> solo el artista (~13 GB). Va en models/diffusion_models/
+    LoRA              -> parche pequeno. Va en models/loras/
+    VAE               -> models/vae/
+    Upscaler          -> models/upscale_models/
+  Si el modelo es NSFW, Civitai te obliga a activar "Show mature content" en
+  tus ajustes de cuenta.
+
+PASO 2 — DESCARGARLO
+  Boton "Download". Si el archivo es grande y la descarga del navegador falla,
+  desde el terminal del pod:
+      curl -L -C - -H "Authorization: Bearer TU_KEY_CIVITAI" \
+        "URL_DE_DESCARGA" -o /root/apps/ComfyUI/models/loras/mi_lora.safetensors
+  (-C - reanuda si se corta; puedes repetir el comando y sigue donde iba.)
+  Deja el nombre del archivo TAL CUAL: los workflows lo referencian por nombre.
+
+PASO 3 — HACER QUE COMFYUI LO VEA
+  Recarga la pagina (F5) o pulsa "Refresh" en el panel de nodos. El desplegable
+  del nodo correspondiente ya lo mostrara.
+
+PASO 4 — USARLO
+  Lo mas facil: cambiar el desplegable del UNETLoader / VAELoader / LoRA.
+  Para anadir un LoRA nuevo:
+    1. Doble click en el canvas vacio -> escribe "LoraLoaderModelOnly" ->
+       Enter. Aparece el nodo.
+    2. Elige el archivo en su desplegable.
+    3. Conecta: salida MODEL del UNETLoader -> entrada model del LoRA ->
+       salida MODEL del LoRA -> entrada model del KSampler.
+       (Borra el cable viejo haciendo click en el circulito y arrastrando al
+       vacio.)
+    4. Queue. Si sale error, mira el terminal: /root/logs_comfyui.log
+
+AVISOS HONESTOS
+  - Un modelo de otra arquitectura NO va a funcionar por mucho que lo metas.
+  - Un checkpoint "todo en uno" (con VAE y encoder incluidos) se carga con
+    CheckpointLoaderSimple, no con UNETLoader.
+  - Cada LoRA gasta VRAM extra (~0,5 GB). En 48 GB con Turbo vas sobrado, pero
+    no pongas 10 a la vez.
+  - Lee la ficha: casi siempre trae los ajustes recomendados (steps, cfg,
+    sampler). Copialos en el KSampler.
+  - Los enlaces de Civitai caducan: si un dia da 403, vuelve a la pagina y
+    copia la URL nueva.
+
+
+--------------------------------------------------------------------------------
+ 10. TUS PROPIOS CAMBIOS EN EL WORKFLOW (sin miedo)
+--------------------------------------------------------------------------------
+
+Cosas basicas del canvas de ComfyUI:
+  Rueda del raton          zoom
+  Click y arrastrar fondo  moverte
+  Doble click en el fondo  buscar y anadir cualquier nodo
+  Click en un punto + arrastrar  crear/quitar un cable
+  Ctrl+B                   activar/desactivar (bypass) un nodo seleccionado
+  Ctrl+M                   silenciar (mute) un nodo
+  Ctrl+Z / Ctrl+Shift+Z    deshacer / rehacer
+  Ctrl+S                   guardar el workflow
+  Boton "Queue"            ejecutar una vez
+  "Queue (front)"          ejecutar y ponerlo el primero de la cola
+
+Cambios que puedes hacer sin romper nada:
+  - Prompt (nodo 7) y negativo (nodo 8).
+  - Seed, steps, cfg, sampler, scheduler en el KSampler.
+  - Resolucion en el Empty latent / ResolutionSelector.
+  - Fortaleza de un LoRA (strength_model).
+  - Anadir o quitar LoRAs en medio de la cadena.
+  - Cambiar el modelo en el UNETLoader (mismo tamano de familia).
+
+Cambios que rompen facil:
+  - Meter un modelo/VAE/encoder que no es de la familia.
+  - Desconectar el VAE o el text encoder.
+  - Poner batch_size alto (te comes la VRAM).
+  - Subir la resolucion a 2048 pensando que "se vera mejor" sin upscaler:
+    sale deformada y lentisima. Para eso esta el workflow de upscale.
+
+Red de seguridad: los JSON originales estan en
+     /root/apps/ComfyUI/user/default/workflows/
+Si la lias, arrastra otra vez el JSON y vuelves al punto de partida. Tambien
+puedes pedirle a Hermes: "compara este workflow con el original y dime que he
+cambiado" o "vuelve a poner el workflow como estaba".
+
+Compartir un workflow: "Save" lo guarda en tu lista; para darselo a alguien,
+usa "Export" (o copia el .json de la carpeta de workflows). Ojo: el JSON NO
+lleva los modelos dentro, solo sus nombres: la otra persona tiene que tenerlos.
+
+
+--------------------------------------------------------------------------------
+ 11. OLLAMA (LOCAL) vs OPENROUTER (NUBE): CAMBIAR EL CEREBRO DE HERMES
+--------------------------------------------------------------------------------
+
+Hay dos formas de que Hermes "piense", y en este pod conviven:
+
+OLLAMA = el que ya tienes (local, dentro del pod)
+  - Modelo Qwen3.8 27B "abliterated", corre en TU GPU. Gratis, sin internet,
+    sin limites y SIN FILTROS.
+  - Es lo que usa Open WebUI para chatear y lo que usa Hermes cuando le pides
+    "convierte esta idea en un prompt NSFW" (para eso es el mejor: ningun
+    modelo comercial te va a escribir eso).
+  - Contras: menos "listo" para cosas tecnicas largas, y ocupa casi toda la
+    VRAM (no cabe a la vez con ComfyUI).
+
+OPENROUTER = modelos gigantes en la nube (DeepSeek, Claude, GPT, Gemini...)
+  - Una web que hace de intermediario: pagas por uso (normalmente centavos por
+    conversacion) y eliges el modelo.
+  - Es lo que se usa para preguntas tecnicas de verdad: instalar cosas,
+    entender errores, escribir codigo, revisar configuraciones. Esta misma guia
+    la escribio un modelo de OpenRouter (DeepSeek), no el local.
+  - Necesitas TU PROPIA cuenta y TU PROPIA API key. No hay ninguna clave
+    compartida: cada uno paga lo suyo.
+  - Contras: lo que escribes SALE de tu pod hacia OpenRouter (no es privado).
+    Para contenido NSFW, usa Ollama.
+
+--- ACTIVAR OPENROUTER EN 4 PASOS ---------------------------------------
+
+1. Crea cuenta en https://openrouter.ai (Google/GitHub vale).
+2. "Credits" -> recarga 5-10 $. Con eso tienes para muchisimo; puedes ver el
+   gasto por dia en la misma pagina.
+3. "Keys" -> "Create key" -> copia la clave (empieza por sk-or-v1-...).
+   No la compartas: es como la tarjeta de credito.
+4. En el terminal del pod:
+       hermes model
+   Elige "OpenRouter", pega la clave y escoge el modelo (por ejemplo
+   deepseek/deepseek-chat). Listo: `hermes` ya piensa con la nube.
+
+   Alternativa por comandos, si prefieres copiar y pegar:
+       hermes config set model.provider openrouter
+       hermes config set model.default deepseek/deepseek-chat
+       hermes config unset model.base_url
+       hermes config unset model.api_mode
+   (El "unset model.base_url" es importante: si se queda el de Ollama,
+   Hermes buscara el modelo de la nube en localhost y fallara con "model not
+   found". Comprueba con: hermes config get model.base_url)
+
+--- VOLVER A OLLAMA (local) ---------------------------------------------
+
+       hermes model        -> elige Ollama local / qwen3.8-27b-uncensored
+   o por comandos:
+       hermes config set model.provider custom:qwen-ollama
+       hermes config set model.default qwen3.8-27b-uncensored:latest
+       hermes config set model.base_url http://127.0.0.1:11434/v1
+       hermes config set model.api_mode chat_completions
+
+--- COMO SABER CUAL ESTA ACTIVO -----------------------------------------
+
+       hermes config get model.provider
+       hermes config get model.default
+
+--- IMPORTANTE: OPEN WEBUI Y HERMES SON INDEPENDIENTES ------------------
+
+  Open WebUI (el chat del navegador) usa SIEMPRE el Ollama del pod: no se
+  entera de OpenRouter. Si quieres chatear con DeepSeek en el navegador, eso se
+  configura aparte dentro de Open WebUI (Settings -> Connections -> OpenAI API
+  compatible -> https://openrouter.ai/api/v1 + tu key).
+  Y al reves: cambiar Hermes a OpenRouter no toca Open WebUI.
+
+--- Y SI SOLO QUIERO LA NUBE, ¿NECESITO GPU? ---------------------------
+
+  Para chatear con OpenRouter no: puedes instalar Hermes en tu PC
+  (https://hermes-agent.nousresearch.com/docs) y usarlo con tu key. La GPU
+  solo hace falta para el modelo local y para ComfyUI.
+
+--------------------------------------------------------------------------------
+ 12. PEDIRLE AYUDA A HERMES (tu tecnico)
 --------------------------------------------------------------------------------
 
 En el terminal del pod escribe:
 
     hermes
 
-Y pregúntale en español. Ejemplos:
+Y preguntale en espanol. Ejemplos:
 
-  - "Revisa si el setup está bien y arréglalo si algo falla."
-  - "ComfyUI no responde, ¿qué hago?"
+  - "Revisa si el setup esta bien y arreglalo si algo falla."
+  - "ComfyUI no responde, ¿que hago?"
   - "Me sale CUDA out of memory al generar."
   - "Convierte esta idea en un prompt para Krea 2: ..."
-  - "¿Cómo activo el upscale de KreaEdit?"
-  - "¿Qué es el nodo KSampler?"
+  - "¿Como activo el upscale de KreaEdit?"
+  - "¿Que es el nodo KSampler?"
 
-Hermes ejecutará `bash /root/doctor.sh --fix`, mirará logs, arrancará servicios
-caídos y consultará la documentación del pod para responderte.
+Hermes ejecutara `bash /root/doctor.sh --fix`, mirara logs, arrancara servicios
+caidos y consultara la documentacion del pod para responderte.
 
 Si Hermes no arranca:
     bash /root/doctor.sh --fix
     ollama list
     hermes config get model.default
 
-Diagnóstico manual:
-    bash /root/doctor.sh          # solo comprueba
-    bash /root/doctor.sh --fix    # comprueba y arranca lo que esté caído
-    bash /root/doctor.sh --test-llm  # además prueba una generación
+Diagnostico manual:
+    bash /root/doctor.sh            # solo comprueba
+    bash /root/doctor.sh --fix      # comprueba y arranca lo que este caido
+    bash /root/doctor.sh --test-llm # ademas prueba una generacion
+
+Relanzar ComfyUI a mano (si lo anterior no basta):
+    bash /root/scripts/comfyui_up.sh
 
 
 --------------------------------------------------------------------------------
- 9. APAGAR, GUARDAR Y VOLVER A ENCENDER
+ 13. APAGAR, GUARDAR Y VOLVER A ENCENDER
 --------------------------------------------------------------------------------
 
-Mientras el pod está "Running" pagas GPU por hora. Cuando termines:
+Mientras el pod esta "Running" pagas GPU por hora. Cuando termines:
 
-  OPCIÓN A — "Stop" (lo normal si vas a volver)
+  OPCION A — "Stop" (lo normal si vas a volver)
     Apaga la GPU y deja de cobrarte por hora. El disco se conserva (se cobra
-    almacenamiento). Al arrancar de nuevo, todo sigue instalado; los servicios
-    (Ollama, Open WebUI, ComfyUI) hay que arrancarlos otra vez. Lo más fácil:
+    almacenamiento). Al arrancar de nuevo, todo sigue instalado pero los
+    servicios (Ollama, Open WebUI, ComfyUI) hay que arrancarlos otra vez:
         bash /root/doctor.sh --fix
     o volver a pegar el comando del instalador (es idempotente, tarda segundos
-    si ya está todo descargado).
+    si ya esta todo descargado).
 
-  OPCIÓN B — "Terminate" (borrar todo)
+  OPCION B — "Terminate" (borrar todo)
     Destruye el pod y su disco. Dejas de pagar, pero se pierde TODO: modelos,
-    usuarios, conversaciones e imágenes. Si vuelves, creas un pod nuevo y
+    usuarios, conversaciones e imagenes. Si vuelves, creas un pod nuevo y
     repites el paso 5 (25-40 min).
 
   Open WebUI guarda las conversaciones en el disco del pod. Stop las conserva;
-  Terminate las borra. Las imágenes están en /root/apps/ComfyUI/output/.
+  Terminate las borra. Las imagenes estan en /root/apps/ComfyUI/output/.
 
 
 --------------------------------------------------------------------------------
- 10. PROBLEMAS FRECUENTES
+ 14. PROBLEMAS FRECUENTES
 --------------------------------------------------------------------------------
 
 "ERROR: Hacen falta ~40GB+ de VRAM..."
   GPU pequeña. Crea otro pod con A40/A6000/L40S 48GB.
 
 "ERROR: Disco insuficiente..."
-  Container disk menor de 150 GB. Recrea el pod con 150 GB.
+  Container disk menor de 100 GB. Recrea el pod con 150 GB.
 
-"Falta CIVITAI_API_KEY" o la descarga de Civitai da 401:
-  La key es incorrecta o caducó. Crea otra en Civitai -> Account settings ->
-  API Keys y vuelve a ejecutar el comando.
+La descarga de Civitai da 401 (solo si diste clave):
+  La key es incorrecta o caduco. Crea otra en Civitai -> Account settings ->
+  API Keys, o simplemente vuelve a ejecutar sin clave y usaras Turbo.
 
 "CUDA out of memory" al generar:
-  El LLM sigue cargado. Ejecuta:
+  El chat sigue cargado. Ejecuta:
       ollama stop qwen3.8-27b-uncensored
       ollama ps
   y vuelve a Queue.
 
-ComfyUI abre pero el nodo del modelo está en rojo:
+ComfyUI abre pero el nodo del modelo esta en rojo:
   Falta el checkpoint. Comprueba:
       ls -lh /root/apps/ComfyUI/models/diffusion_models/
-  Si falta o pesa menos de 25 GB, vuelve a ejecutar el instalador con
-  STACK=comfy (solo bajará lo que falte).
+  Vuelve a ejecutar el instalador con STACK=comfy (solo baja lo que falte).
 
-"Nodo en rojo / missing node type" en KreaEdit:
+"Missing node type" en KreaEdit:
   Falta un nodo personalizado. Vuelve a ejecutar el instalador con STACK=comfy.
 
-La imagen sale negra o ruido:
+La imagen sale negra o con ruido:
   No cambies cfg (1.0), sampler (er_sde) ni scheduler (beta). Comprueba que el
-  VAE es qwen_image_vae.safetensors y que el checkpoint está completo.
+  VAE es qwen_image_vae.safetensors y que el checkpoint termino de bajar.
 
-Open WebUI da 502 en la URL pública:
+Nodos de LoRA en gris (marco morado):
+  Normal: ese LoRA no esta instalado y esta en bypass. La imagen se genera
+  igual.
+
+ComfyUI dejo de responder tras cerrar la pestaña o cambiar de tarea:
+      bash /root/scripts/comfyui_up.sh
+  (arranca el servicio desacoplado y espera a que responda)
+
+Open WebUI da 502 en la URL publica:
   El puerto 8080 no se expuso al crear el pod. Hay que recrearlo con 8080.
-  Si localhost:8080 responde 200 pero la URL pública no, es eso.
+  Si localhost:8080 responde 200 pero la URL publica no, es eso.
 
 No aparece el modelo en Open WebUI:
       ollama list
-  Si no está, reinstala. Recarga con Ctrl+Shift+R.
+  Si no esta, reinstala. Recarga con Ctrl+Shift+R.
 
 El chat va a 1-2 palabras/s:
       ollama ps
   PROCESSOR debe decir "100% GPU". Si dice CPU, no cupo: usa qwen3-fast o una
   GPU de 48 GB.
 
-Olvidé la contraseña de Open WebUI:
-  Si nadie más la usa, se puede reiniciar borrando su base de datos
+Olvide la contrasena de Open WebUI:
+  Si nadie mas la usa, se puede reiniciar borrando su base de datos
   (/root/apps/open-webui-data/webui.db), pero eso borra usuarios y chats.
-  Pregúntale a Hermes antes de hacerlo.
+  Preguntale a Hermes antes de hacerlo.
 
 La URL cambia:
   Si destruyes y recreas el pod, cambia el ID. Mira el bloque final del
@@ -343,46 +690,52 @@ La URL cambia:
 
 
 --------------------------------------------------------------------------------
- 11. QUÉ ES PÚBLICO Y QUÉ ES PRIVADO
+ 15. QUE ES PUBLICO Y QUE ES PRIVADO
 --------------------------------------------------------------------------------
 
 - La URL de Open WebUI y la de ComfyUI son accesibles desde internet, con un ID
-  difícil de adivinar. Regístrate como admin en cuanto esté lista.
-- Ollama (11434) NO está expuesto: solo se usa dentro del pod.
-- Tu API key de Civitai solo se usa durante la descarga; no se guarda en el pod
-  ni se comparte.
-- Las conversaciones e imágenes se guardan en el disco del pod.
-- El modelo de chat y el de imágenes son "abliterated"/NSFW sin filtros. Úsalos
+  dificil de adivinar. Registrate como admin en cuanto este lista.
+- Ollama (11434) NO esta expuesto: solo se usa dentro del pod.
+- La API key de Civitai (si la usas) solo sirve durante la descarga; no se
+  guarda en el pod ni se comparte.
+- Las conversaciones e imagenes se guardan en el disco del pod.
+- El modelo de chat y el de imagenes son "abliterated"/NSFW sin filtros. Usalos
   bajo tu responsabilidad y no los compartas con menores.
-- No compartas tu cuenta de RunPod ni tu método de pago.
+- No compartas tu cuenta de RunPod ni tu metodo de pago.
 
 
 --------------------------------------------------------------------------------
- 12. PREGUNTAS RÁPIDAS
+ 16. PREGUNTAS RAPIDAS
 --------------------------------------------------------------------------------
 
-¿Puedo usar el chat y generar imágenes a la vez?
+¿Puedo usar el chat y generar imagenes a la vez?
   No en 48 GB. Se turnan: liberas el LLM para generar, liberas ComfyUI para
-  chatear. El flujo está en docs/USO-LLM-COMFY.md.
+  chatear. El flujo esta en docs/USO-LLM-COMFY.md.
 
-¿Puedo cambiar el modelo de imágenes?
-  Sí, pero los workflows están hechos para bigLove/Krea 2. Cambiar de modelo
-  implica editar los nodos UNETLoader/CLIPLoader y bajar otro checkpoint.
+¿Turbo o bigLove?
+  Turbo (13 GB, publico, 8 pasos) para empezar: rapido y sin cuentas.
+  bigLove (25,6 GB, Civitai) da un acabado mas fotografico y pesa el doble.
+  Puedes tener los dos: el instalador con clave baja bigLove y los workflows se
+  reapuntan solos al que exista.
+
+¿Puedo cambiar el modelo de imagenes?
+  Si, pero los workflows estan hechos para Krea 2. Cambiar de familia implica
+  editar los nodos UNETLoader/CLIPLoader y bajar otro checkpoint.
 
 ¿Puedo instalarlo en mi PC?
-  Solo con 40 GB+ de VRAM para el LLM y ~30 GB para imágenes. En un PC normal
+  Solo con 40 GB+ de VRAM para el chat y ~16 GB para imagenes. En un PC normal
   no cabe.
 
-¿Cuánto cuesta al mes?
-  Depende de horas encendidas. 2 h/día a 0,44 $/h son ~26 $/mes, más disco
-  cuando está apagado. Revisa la calculadora de RunPod.
+¿Cuanto cuesta al mes?
+  Depende de horas encendidas. 2 h/dia a 0,44 $/h son ~26 $/mes, mas disco
+  cuando esta apagado. Revisa la calculadora de RunPod.
 
 ¿Varios amigos a la vez?
   Open WebUI permite crear usuarios desde el panel de admin. La GPU atiende
-  una generación cada vez; con varias personas irá más lento.
+  una generacion cada vez; con varias personas ira mas lento.
 
-¿Y vídeo (MiniMax H3)?
-  No está incluido. Necesita otro stack (~225 GB de disco) y se instala aparte.
+¿Y video (MiniMax H3)?
+  No esta incluido. Necesita otro stack (~225 GB de disco) y se instala aparte.
 
 ================================================================================
  FIN — Si algo no cuadra: abre `hermes` y pide "revisa el setup".
