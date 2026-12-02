@@ -1,13 +1,16 @@
 ================================================================================
- GUIA COMPLETA — TU PROPIO CHAT CON IA EN RUNPOD (para alguien que empieza de cero)
+ GUIA COMPLETA — CHAT CON IA + GENERADOR DE IMÁGENES NSFW EN RUNPOD
+ (para alguien que empieza de cero)
 ================================================================================
 
-Esta guía te lleva de "no tengo cuenta" a "estoy chateando con una IA privada".
-No hace falta saber Linux ni programar. Solo copiar y pegar UN comando.
+Esta guía te lleva de "no tengo cuenta" a "estoy chateando con una IA privada y
+generando imágenes con ComfyUI". No hace falta saber Linux ni programar: solo
+copiar y pegar un comando.
 
-Tiempo total: 15-25 minutos (la mayor parte es esperar una descarga de 29 GB).
-Coste: la GPU cuesta aproximadamente 0,44 $/hora mientras el pod está encendido.
-        Si lo apagas, dejas de pagar la GPU (el disco se sigue cobrando aparte).
+Tiempo total: 25-40 minutos (casi todo es esperar descargas: 29 GB del LLM +
+26 GB del modelo de imágenes).
+Coste: la GPU cuesta ~0,44 $/hora mientras el pod está encendido. Si lo apagas,
+dejas de pagar la GPU (el disco se cobra aparte, unos céntimos/hora).
 
 
 --------------------------------------------------------------------------------
@@ -15,61 +18,72 @@ Coste: la GPU cuesta aproximadamente 0,44 $/hora mientras el pod está encendido
 --------------------------------------------------------------------------------
 
 RUNPOD
-  Es una web donde alquilas un ordenador con GPU por horas. No es tu PC: es una
-  máquina en un centro de datos que enciendes y apagas cuando quieras. Lo que
-  instalemos vive dentro de esa máquina ("pod") y desaparece si la destruyes.
+  Web donde alquilas un ordenador con GPU por horas. No es tu PC: es una
+  máquina en un centro de datos que enciendes y apagas. Lo que instales vive
+  dentro de esa máquina ("pod").
 
 POD
-  La máquina alquilada. Tiene una GPU, un disco ("container disk") y un sistema
-  Linux. Mientras esté encendida, pagas por hora.
+  La máquina alquilada: GPU, disco ("container disk") y Linux. Pagas por hora
+  mientras está encendida.
 
 GPU (A40 48 GB)
-  La tarjeta gráfica. "48 GB" es la memoria (VRAM): cuanto más grande, mejor
-  modelo de IA puede cargar. La A40 nos sirve para un modelo de 27.000 millones
-  de parámetros. Si eliges una GPU con menos de 40 GB, el modelo no cabrá.
+  La tarjeta gráfica. "48 GB" es la VRAM: cuánta memoria tienen los modelos.
+  Con 48 GB caben el LLM (31 GB) o el modelo de imágenes (26 GB), pero NO los
+  dos a la vez. Se usan por turnos.
 
 OLLAMA
-  El "motor" que carga y ejecuta el modelo de IA. Es interno: escucha en el
-  puerto 11434 y no se expone a internet. No lo usas directamente; hablas con
-  él a través de Open WebUI.
+  Motor que carga y ejecuta el modelo de lenguaje. Escucha en el puerto interno
+  11434 (no expuesto a internet). No lo usas directamente.
 
-MODELO GGUF (Qwen3.8 27B "abliterated", Q8_0)
-  El cerebro de la IA. "GGUF" es un formato de archivo de modelo; "Q8_0" es la
-  calidad de compresión (8 bits, muy buena calidad, ocupa 29 GB). "27B" son
-  27.000 millones de parámetros. "Abliterated" significa que le han quitado
-  parte de las restricciones de contenido: es un modelo SIN filtros, así que
-  la responsabilidad de lo que le pidas es tuya.
+MODELO DE CHAT (Qwen3.8 27B "abliterated", Q8_0)
+  El cerebro del chat. "Q8_0" es la calidad de compresión (29 GB). "27B" son
+  27.000 millones de parámetros. "Abliterated" = sin filtros de contenido:
+  la responsabilidad de lo que pidas es tuya.
 
 OPEN WEBUI
-  La interfaz de chat, como ChatGPT pero privada. Es lo que abres en el
-  navegador. Escucha en el puerto 8080, que RunPod expone a internet mediante
-  una URL con contraseña aleatoria en el dominio proxy.runpod.net.
+  Interfaz de chat, como ChatGPT pero privada. Se abre en el puerto 8080.
+
+COMFYUI
+  Interfaz de generación de imágenes por nodos. Se abre en el puerto 8188.
+  Aquí cargas un "workflow" (plantilla) y generas o editas imágenes.
+
+MODELO DE IMÁGENES (bigLove KreaLife 1, Krea 2)
+  Checkpoint de difusión de ~25,6 GB. Genera las imágenes. Se descarga de
+  Civitai y necesita una API key gratuita de Civitai (solo para la descarga).
+
+TEXT ENCODER + VAE (qwen3vl 4B + qwen_image)
+  Piezas que traducen tu texto a lo que entiende el modelo y convierten los
+  datos internos en imagen. Se descargan de Hugging Face (público, sin cuenta).
 
 HERMES AGENT
-  Un asistente extra que funciona por terminal (texto), capaz de ejecutar
-  tareas y usar herramientas. Es opcional: si no lo usas, no pasa nada.
-  Queda instalado y configurado por si quieres explorarlo.
+  Asistente por terminal que puede ejecutar comandos, revisar el setup,
+  arreglar servicios caídos y responder tus dudas. Se abre escribiendo:
+      hermes
+  No es obligatorio para generar imágenes, pero es tu "técnico de guardia".
 
 BÚSQUEDA WEB (ddgs / DuckDuckGo)
-  Permite que el chat consulte internet. En Open WebUI hay que activar el
-  "globo" 🌐 en cada conversación para que la use.
+  Permite que el chat consulte internet. Hay que activar el globo 🌐 en la
+  conversación de Open WebUI.
 
-COMFYUI (NO incluido en esta guía)
-  Es otra interfaz, para generar imágenes y vídeo. Se instala aparte y necesita
-  el puerto 8188 expuesto. Si algún día lo quieres, se añade con otro comando.
+CIVITAI
+  Web de modelos de imagen (NSFW incluida). Solo se usa para descargar el
+  checkpoint y un LoRA. Necesitas una cuenta gratuita y una API key.
 
 
 --------------------------------------------------------------------------------
- 2. ANTES DE EMPEZAR: CUENTA Y SALDO
+ 2. ANTES DE EMPEZAR: CUENTAS Y SALDO
 --------------------------------------------------------------------------------
 
-1. Crea una cuenta en https://www.runpod.io (con Google o email).
-2. Añade saldo en "Billing" (con 10 $ tienes de sobra para varias horas).
-3. Consejo: en Billing puedes configurar alertas o límites de gasto. Actívalos.
-   Un descuido típico es dejar el pod encendido toda la noche: son ~10 $.
-
-No necesitas cuenta de Hugging Face ni ninguna clave API. El instalador usa
-solo recursos públicos.
+1. Cuenta en https://www.runpod.io (Google o email).
+2. Añade saldo en "Billing" (con 10 $ tienes varias horas). Activa alertas o
+   límites de gasto: dejar el pod encendido toda la noche son ~10 $.
+3. Cuenta en https://civitai.com (gratis).
+4. API key de Civitai:
+   - Entra en civitai.com -> tu avatar -> "Account settings".
+   - Busca "API Keys" -> "Add API key" -> ponle un nombre -> copia la clave.
+   - Guárdala: la pedirá el instalador. No la compartas.
+5. No necesitas cuenta de Hugging Face ni tokens para el LLM. El instalador
+   solo usa repos públicos de HF.
 
 
 --------------------------------------------------------------------------------
@@ -80,208 +94,296 @@ En RunPod, pulsa "Deploy" (o "Pods" -> "Deploy") y configura EXACTAMENTE esto:
 
   GPU
     Modelo: NVIDIA RTX A40 (48 GB).
-    Equivalentes que también valen: RTX A6000 (48 GB) o L40S (48 GB).
-    NO elijas una de 24 GB (RTX 4090/3090): el modelo no cabe.
+    Equivalentes: RTX A6000 (48 GB) o L40S (48 GB).
+    NO elijas 24 GB (RTX 4090/3090): no caben los modelos.
 
   Template / Imagen
-    Busca una plantilla de "PyTorch" con Ubuntu 22.04 y CUDA 12.x.
-    Vale la plantilla "RunPod PyTorch 2.4" o cualquier imagen:
+    Plantilla "PyTorch" con Ubuntu 22.04 y CUDA 12.x, por ejemplo:
       runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04
-    (Si te ofrece varias versiones, elige una 2.4 o superior.)
+    Vale cualquier imagen 2.4 o superior.
 
   Container disk
-    120 GB como mínimo. El stack ocupa ~66 GB y la descarga necesita espacio
-    temporal. Si eliges 100 GB o menos, el instalador se negará a empezar.
+    150 GB. El stack completo ocupa ~105 GB y necesita espacio temporal.
+    Con 120 GB puede quedar muy justo; con 100 GB o menos fallará.
 
   Volume (volumen persistente)
     No hace falta. Déjalo vacío / 0 GB.
-    OJO: un volumen se cobra aunque el pod esté apagado. No lo necesitamos.
+    OJO: un volumen se cobra aunque el pod esté apagado.
 
   Puertos HTTP a exponer
-    Escribe: 8080
-    (Si algún día quieres ComfyUI, añade también 8188. RunPod NO permite
-    abrir puertos después de crear el pod; tendrías que recrearlo.)
+    Escribe: 8080,8188
+    8080 = chat (Open WebUI). 8188 = imágenes (ComfyUI).
+    RunPod NO permite abrir puertos después de crear el pod: si te olvidas,
+    tendrás que recrearlo.
 
   Variables de entorno
-    Ninguna. El instalador no necesita tokens.
+    Ninguna. El instalador pide la API key de Civitai por terminal si hace
+    falta (no se guarda en el disco).
 
   Precio
     Verás el coste por hora antes de desplegar (A40 ~0,44 $/h).
-    Pulsa "Deploy On-Demand".
-
-Espera a que el pod diga "Running" (1-2 minutos).
+    Pulsa "Deploy On-Demand" y espera a "Running" (1-2 minutos).
 
 
 --------------------------------------------------------------------------------
  4. ABRIR EL TERMINAL DEL POD
 --------------------------------------------------------------------------------
 
-En la tarjeta de tu pod, pulsa "Connect".
-Elige "Web Terminal" (también vale "Jupyter Notebook" -> Terminal, o SSH si
-sabes usarlo). Se abrirá una ventana negra con un cursor: eso es una terminal
-Linux. No tengas miedo: solo vas a pegar un comando.
+En la tarjeta del pod, pulsa "Connect" -> "Web Terminal" (o Jupyter ->
+Terminal). Se abre una ventana negra con un cursor. No tengas miedo: solo vas
+a pegar un comando.
 
 
 --------------------------------------------------------------------------------
  5. EJECUTAR EL INSTALADOR (copiar y pegar)
 --------------------------------------------------------------------------------
 
-Copia esta línea COMPLETA y pégala en la terminal, luego pulsa Enter:
+Copia esta línea COMPLETA y pégala en el terminal, luego Enter:
 
-  curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | bash
+  curl -fsSL https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/instalar-stack-llm.sh | STACK=comfy bash
 
-(La URL exacta te la dará quien te comparte esto; si cambia, usa la suya.)
+Qué hará, en orden:
+  1. Instala Ollama y descarga el LLM Qwen3.8 Q8_0 (29 GB).
+  2. Instala Open WebUI (chat) y lo arranca en :8080.
+  3. Instala Hermes + documentación + el "doctor" de reparación.
+  4. Instala ComfyUI + torch + nodos personalizados.
+  5. Te pedirá la API key de Civitai (no se muestra al pegarla) y descargará:
+       - bigLove KreaLife 1 (~25,6 GB)
+       - text encoder + VAE (HF público, ~5,5 GB)
+       - LoRA smartphone + upscaler (opcionales)
+  6. Copia los workflows de imagen y arranca ComfyUI en :8188.
+  7. Verifica todo y te muestra las URLs.
 
-Qué verás:
-  - Mensajes "[instalador HH:MM:SS] ..." indicando cada paso.
-  - La descarga del modelo: 29 GB. Con buena conexión tarda 2-5 minutos.
-  - La instalación de Open WebUI: otros 3-6 minutos.
-  - Al final, un bloque "LISTO" con una URL.
-
+Durante la instalación verás mensajes "[instalador ...]" y "[comfy ...]".
 NO cierres la pestaña. Si se corta la conexión, el proceso puede continuar;
-en ese caso vuelve a entrar y mira:  tail -20 /root/logs_instalacion.txt
+vuelve a entrar y mira:
+  tail -30 /root/logs_instalacion.txt
 
-Si algo falla, el instalador lo dice con "ERROR: ...". Copia ese mensaje y
-pásaselo a quien te compartió la guía. El log completo está en:
+Si algo falla, el instalador dice "ERROR: ...". Copia ese mensaje y pásaselo a
+Hermes o a quien te compartió esto. Logs:
   /root/logs_instalacion.txt
+  /root/logs_ollama.log
+  /root/logs_openwebui.log
+  /root/logs_comfyui.log
 
 
 --------------------------------------------------------------------------------
  6. ENTRAR AL CHAT
 --------------------------------------------------------------------------------
 
-En el bloque final verás algo como:
+Al final verás algo como:
 
-  https://<ID-DEL-POD>-8080.proxy.runpod.net/
+  https://<ID-DEL-POD>-8080.proxy.runpod.net/    (chat)
+  https://<ID-DEL-POD>-8188.proxy.runpod.net/    (imágenes)
 
-Ábrelo en el navegador. La primera vez te pedirá crear una cuenta:
+Abre la de 8080. La primera vez te pedirá crear una cuenta:
   - Es una cuenta LOCAL de tu Open WebUI (no se envía a ningún sitio).
   - El PRIMER usuario que se registre queda como ADMINISTRADOR.
   - Regístrate TÚ inmediatamente: la URL es accesible desde internet y
     cualquiera que la encuentre antes podría registrarse como admin.
-  - Usa un email inventado tipo tu@local.test y una contraseña que recuerdes.
+  - Email inventado tipo tu@local.test y una contraseña que recuerdes.
 
-Dentro:
-  1. Arriba, elige el modelo:
+Dentro del chat:
+  1. Arriba elige el modelo:
        qwen3.8-27b-uncensored  -> mejor calidad (recomendado)
        qwen3-fast              -> más rápido, contexto más corto
-  2. Escribe en el cuadro de abajo y envía.
-  3. Para que consulte internet, activa el icono del globo 🌐 / "Web Search"
-     en la conversación. Si está apagado, la IA dirá que no tiene internet.
-
-La primera respuesta puede tardar 20-60 segundos porque el modelo se carga en
-la GPU. A partir de ahí, responde a ~15-20 palabras por segundo.
+  2. Escribe y envía.
+  3. Para internet, activa el globo 🌐 / "Web Search".
+  La primera respuesta tarda 20-60 s porque el modelo se carga en la GPU.
 
 
 --------------------------------------------------------------------------------
- 7. APAGAR, GUARDAR Y VOLVER A ENCENDER
+ 7. GENERAR IMÁGENES (ComfyUI)
 --------------------------------------------------------------------------------
 
-Mientras el pod está "Running", pagas GPU por hora. Cuando termines:
+Abre https://<ID-DEL-POD>-8188.proxy.runpod.net/
+
+  1. Si no hay workflow abierto, arrastra desde el panel izquierdo:
+       krea2_biglove_t2i.json  (texto -> imagen)
+  2. En el nodo [7] "Prompt positivo" pega tu prompt EN INGLÉS.
+     En el nodo [8] está el negativo recomendado.
+  3. Ajusta la resolución en [9]: 832x1216 retrato, 1216x832 horizontal.
+  4. Pulsa "Queue". La primera vez tarda 1-3 min (carga 26 GB en VRAM).
+  5. La imagen aparece en el nodo SaveImage y en:
+       /root/apps/ComfyUI/output/
+
+Para editar una foto:
+  1. Abre KreaEdit.json.
+  2. Sube tu foto al nodo [93] LoadImage (arrástrala o cópiala a
+     /root/apps/ComfyUI/input/).
+  3. En [84] escribe qué quieres cambiar, en inglés.
+  4. Queue.
+
+Explicación nodo a nodo:
+  https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/NODOS-COMFY.md
+  (también está en el pod: /root/docs/NODOS-COMFY.md)
+
+IMPORTANTE — LLM y ComfyUI no caben juntos en 48 GB:
+  Antes de generar imágenes:
+      ollama stop qwen3.8-27b-uncensored
+  Antes de volver al chat, libera ComfyUI:
+      menú de ComfyUI -> "Free model and node cache"
+  o:
+      curl -X POST http://localhost:8188/free -H 'Content-Type: application/json' \
+        -d '{"unload_models":true,"free_memory":true}'
+
+Flujo completo LLM + ComfyUI (prompt -> imagen -> volver al chat):
+  https://huggingface.co/Crisdxdxxd/stack-amigo/resolve/main/docs/USO-LLM-COMFY.md
+  (en el pod: /root/docs/USO-LLM-COMFY.md)
+
+
+--------------------------------------------------------------------------------
+ 8. PEDIRLE AYUDA A HERMES (tu técnico)
+--------------------------------------------------------------------------------
+
+En el terminal del pod escribe:
+
+    hermes
+
+Y pregúntale en español. Ejemplos:
+
+  - "Revisa si el setup está bien y arréglalo si algo falla."
+  - "ComfyUI no responde, ¿qué hago?"
+  - "Me sale CUDA out of memory al generar."
+  - "Convierte esta idea en un prompt para Krea 2: ..."
+  - "¿Cómo activo el upscale de KreaEdit?"
+  - "¿Qué es el nodo KSampler?"
+
+Hermes ejecutará `bash /root/doctor.sh --fix`, mirará logs, arrancará servicios
+caídos y consultará la documentación del pod para responderte.
+
+Si Hermes no arranca:
+    bash /root/doctor.sh --fix
+    ollama list
+    hermes config get model.default
+
+Diagnóstico manual:
+    bash /root/doctor.sh          # solo comprueba
+    bash /root/doctor.sh --fix    # comprueba y arranca lo que esté caído
+    bash /root/doctor.sh --test-llm  # además prueba una generación
+
+
+--------------------------------------------------------------------------------
+ 9. APAGAR, GUARDAR Y VOLVER A ENCENDER
+--------------------------------------------------------------------------------
+
+Mientras el pod está "Running" pagas GPU por hora. Cuando termines:
 
   OPCIÓN A — "Stop" (lo normal si vas a volver)
     Apaga la GPU y deja de cobrarte por hora. El disco se conserva (se cobra
-    almacenamiento, unos céntimos/hora). Al volver a arrancar, todo sigue
-    instalado y funcionando.
-    En RunPod: tu pod -> "Stop".
+    almacenamiento). Al arrancar de nuevo, todo sigue instalado; los servicios
+    (Ollama, Open WebUI, ComfyUI) hay que arrancarlos otra vez. Lo más fácil:
+        bash /root/doctor.sh --fix
+    o volver a pegar el comando del instalador (es idempotente, tarda segundos
+    si ya está todo descargado).
 
   OPCIÓN B — "Terminate" (borrar todo)
-    Destruye el pod y su disco. Dejas de pagar por completo, pero se pierde
-    TODO: modelo, Open WebUI, usuarios y conversaciones.
-    Si vuelves, creas un pod nuevo y repites el paso 5 (unos 15 minutos).
+    Destruye el pod y su disco. Dejas de pagar, pero se pierde TODO: modelos,
+    usuarios, conversaciones e imágenes. Si vuelves, creas un pod nuevo y
+    repites el paso 5 (25-40 min).
 
-  IMPORTANTE: Open WebUI guarda las conversaciones en el disco del pod. Si
-  haces Stop, se conservan. Si haces Terminate, se pierden.
-
-  Si el pod se apaga solo por falta de saldo, los datos del disco suelen
-  seguir ahí; recarga saldo y arráncalo de nuevo.
+  Open WebUI guarda las conversaciones en el disco del pod. Stop las conserva;
+  Terminate las borra. Las imágenes están en /root/apps/ComfyUI/output/.
 
 
 --------------------------------------------------------------------------------
- 8. PROBLEMAS FRECUENTES Y QUÉ HACER
+ 10. PROBLEMAS FRECUENTES
 --------------------------------------------------------------------------------
 
 "ERROR: Hacen falta ~40GB+ de VRAM..."
-  Elegiste una GPU pequeña. Termina el pod y crea otro con A40/A6000/L40S 48GB.
+  GPU pequeña. Crea otro pod con A40/A6000/L40S 48GB.
 
 "ERROR: Disco insuficiente..."
-  El container disk es menor de 70 GB. Recrea el pod con 120 GB.
+  Container disk menor de 150 GB. Recrea el pod con 150 GB.
 
-"ERROR: Ollama no responde..."
-  Mira el log:  tail -50 /root/logs_ollama.log
-  Prueba:  ollama serve  (y en otra pestaña sigue con el resto)
+"Falta CIVITAI_API_KEY" o la descarga de Civitai da 401:
+  La key es incorrecta o caducó. Crea otra en Civitai -> Account settings ->
+  API Keys y vuelve a ejecutar el comando.
 
-La descarga se corta o va lentísima:
-  Vuelve a ejecutar el mismo comando. Es idempotente: si el archivo ya está
-  completo, lo salta; si está a medias, lo vuelve a bajar.
+"CUDA out of memory" al generar:
+  El LLM sigue cargado. Ejecuta:
+      ollama stop qwen3.8-27b-uncensored
+      ollama ps
+  y vuelve a Queue.
 
-Open WebUI no abre / error 502 en la URL:
-  Espera 2-3 minutos (el primer arranque es lento).
-  Comprueba:  curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
-  Si da 200 pero la URL pública falla, el puerto 8080 no se expuso al crear el
-  pod: hay que recrear el pod con el puerto 8080 añadido.
+ComfyUI abre pero el nodo del modelo está en rojo:
+  Falta el checkpoint. Comprueba:
+      ls -lh /root/apps/ComfyUI/models/diffusion_models/
+  Si falta o pesa menos de 25 GB, vuelve a ejecutar el instalador con
+  STACK=comfy (solo bajará lo que falte).
+
+"Nodo en rojo / missing node type" en KreaEdit:
+  Falta un nodo personalizado. Vuelve a ejecutar el instalador con STACK=comfy.
+
+La imagen sale negra o ruido:
+  No cambies cfg (1.0), sampler (er_sde) ni scheduler (beta). Comprueba que el
+  VAE es qwen_image_vae.safetensors y que el checkpoint está completo.
+
+Open WebUI da 502 en la URL pública:
+  El puerto 8080 no se expuso al crear el pod. Hay que recrearlo con 8080.
+  Si localhost:8080 responde 200 pero la URL pública no, es eso.
 
 No aparece el modelo en Open WebUI:
-  Comprueba:  ollama list
-  Si no está, vuelve a ejecutar el instalador.
-  Recarga la página del navegador (Ctrl+Shift+R).
+      ollama list
+  Si no está, reinstala. Recarga con Ctrl+Shift+R.
 
-El chat va a 1-2 palabras por segundo:
-  Comprueba:  ollama ps
-  La columna PROCESSOR debe decir "100% GPU". Si dice CPU, el modelo no cupo:
-  usa una GPU de 48 GB o el modelo qwen3-fast.
+El chat va a 1-2 palabras/s:
+      ollama ps
+  PROCESSOR debe decir "100% GPU". Si dice CPU, no cupo: usa qwen3-fast o una
+  GPU de 48 GB.
 
-"Me pide login y no tengo cuenta":
-  La cuenta es la que creaste la primera vez en esa URL. Si la olvidaste y
-  nadie más la usa, se puede reiniciar Open WebUI borrando su base de datos
+Olvidé la contraseña de Open WebUI:
+  Si nadie más la usa, se puede reiniciar borrando su base de datos
   (/root/apps/open-webui-data/webui.db), pero eso borra usuarios y chats.
+  Pregúntale a Hermes antes de hacerlo.
 
-La URL pública cambia:
-  Si destruyes y recreas el pod, cambia el ID y por tanto la URL. Vuelve a
-  mirar el bloque final del instalador o la pestaña "Connect" del pod.
-
-
---------------------------------------------------------------------------------
- 9. QUÉ ES PÚBLICO Y QUÉ ES PRIVADO
---------------------------------------------------------------------------------
-
-- La URL de Open WebUI es accesible desde internet, pero incluye un ID difícil
-  de adivinar. Aun así, regístrate como admin en cuanto esté lista.
-- Ollama (11434) NO está expuesto a internet: solo se usa dentro del pod.
-- No pongas información personal sensible en el chat: el modelo corre en tu
-  pod, pero las conversaciones se guardan en su disco y la URL podría ser
-  compartida por error.
-- El modelo es "abliterated" (sin filtros). Úsalo bajo tu responsabilidad y
-  no lo compartas con menores.
-- No compartas tu cuenta de RunPod ni tu método de pago con nadie.
+La URL cambia:
+  Si destruyes y recreas el pod, cambia el ID. Mira el bloque final del
+  instalador o "Connect" en el pod.
 
 
 --------------------------------------------------------------------------------
- 10. PREGUNTAS RÁPIDAS
+ 11. QUÉ ES PÚBLICO Y QUÉ ES PRIVADO
 --------------------------------------------------------------------------------
 
-¿Puedo usar mi propio modelo?
-  Sí, pero esta guía está hecha para el Qwen3.8 Q8_0. Cambiar de modelo requiere
-  editar el instalador o los Modelfiles de Ollama.
+- La URL de Open WebUI y la de ComfyUI son accesibles desde internet, con un ID
+  difícil de adivinar. Regístrate como admin en cuanto esté lista.
+- Ollama (11434) NO está expuesto: solo se usa dentro del pod.
+- Tu API key de Civitai solo se usa durante la descarga; no se guarda en el pod
+  ni se comparte.
+- Las conversaciones e imágenes se guardan en el disco del pod.
+- El modelo de chat y el de imágenes son "abliterated"/NSFW sin filtros. Úsalos
+  bajo tu responsabilidad y no los compartas con menores.
+- No compartas tu cuenta de RunPod ni tu método de pago.
 
-¿Puedo instalarlo en mi PC en vez de RunPod?
-  Solo si tu GPU tiene 40 GB+ de VRAM. En un PC normal no cabe el Q8_0.
+
+--------------------------------------------------------------------------------
+ 12. PREGUNTAS RÁPIDAS
+--------------------------------------------------------------------------------
+
+¿Puedo usar el chat y generar imágenes a la vez?
+  No en 48 GB. Se turnan: liberas el LLM para generar, liberas ComfyUI para
+  chatear. El flujo está en docs/USO-LLM-COMFY.md.
+
+¿Puedo cambiar el modelo de imágenes?
+  Sí, pero los workflows están hechos para bigLove/Krea 2. Cambiar de modelo
+  implica editar los nodos UNETLoader/CLIPLoader y bajar otro checkpoint.
+
+¿Puedo instalarlo en mi PC?
+  Solo con 40 GB+ de VRAM para el LLM y ~30 GB para imágenes. En un PC normal
+  no cabe.
 
 ¿Cuánto cuesta al mes?
-  Depende de las horas encendidas. 2 h/día a 0,44 $/h son ~26 $/mes, más el
-  almacenamiento del disco cuando está apagado. Revisa la calculadora de RunPod.
-
-¿Se puede usar desde el móvil?
-  Sí, abre la misma URL en el navegador del móvil.
+  Depende de horas encendidas. 2 h/día a 0,44 $/h son ~26 $/mes, más disco
+  cuando está apagado. Revisa la calculadora de RunPod.
 
 ¿Varios amigos a la vez?
-  Sí, Open WebUI permite crear más usuarios desde el panel de admin. La GPU
-  atiende una petición cada vez; con varias personas irá más lento.
+  Open WebUI permite crear usuarios desde el panel de admin. La GPU atiende
+  una generación cada vez; con varias personas irá más lento.
 
-¿Y ComfyUI para imágenes?
-  No está incluido. Necesita otro stack (~225 GB de disco, puerto 8188) y se
-  instala con un comando distinto. Pídelo a quien te compartió esto.
+¿Y vídeo (MiniMax H3)?
+  No está incluido. Necesita otro stack (~225 GB de disco) y se instala aparte.
 
 ================================================================================
- FIN — Si algo no cuadra, manda una captura del bloque "LISTO" o del error.
+ FIN — Si algo no cuadra: abre `hermes` y pide "revisa el setup".
 ================================================================================
